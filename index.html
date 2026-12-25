@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cloudrill</title>
+<meta name="claude:search" content="A cloud engineering trainer called cloudrill with four places. Today: a three-step plan and a cloud of 271 dots, one per term, that fills in as you learn. Study: every term in plain words, a highlighter, and a talking teacher that draws systems you can break. Play: an endless night drive that keeps getting faster, boss fights, a feed that only moves when you answer right, 12 outages, config puzzles and a mock interview marked by Claude. Progress: spaced repetition and a ladder from intern to cloud master. Installs as a desktop app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="play.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pan:light-dark(#f9f9fa,#212327);--ink:light-dark(#0d0e10,#f0f1f2);--mut:light-dark(#50545a,#a8acb2);--line:light-dark(#c2c5ca,#3b3e44);--hot:#ff4f00;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+p,h1,h2,dl,dd{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:6px;background:none;font-weight:500;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+.hot,.hot:hover{background:var(--hot);border-color:var(--hot);color:#0d0e10}
+.hot:hover{filter:brightness(1.08)}
+.quiet{border-color:transparent;color:var(--mut);padding-inline:10px}
+html{-webkit-tap-highlight-color:transparent;scrollbar-color:light-dark(#a3a7ad,#565a61) transparent}::selection{background:light-dark(#ff4f0059,#ff4f0080)}
+p,li,dd{text-wrap:pretty}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+code,.term{font-family:var(--mono);font-weight:500;font-size:.95em}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3.5vw)}
+#intro{position:fixed;inset:0;width:100%;height:100%;z-index:2147482000;background:#0d0e10;animation:intro-gone 0s 9s forwards}@keyframes intro-gone{to{visibility:hidden}}.opening{overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#intro{display:none}}
+</style>
+</head>
+<body>
+<canvas id="intro" aria-hidden="true"></canvas>
+
+<div id="home" class="wrap">
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(18px,3.6vw,46px);min-height:64px;margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%);background:var(--bg)}
+.logo{flex:none}.logo svg{display:block;height:29px;width:auto}
+.logo button{all:unset;display:block;cursor:pointer}.logo button:focus-visible{outline:3px solid var(--hot);outline-offset:6px;border-radius:2px}
+.tabs{position:relative;display:flex;flex:1}
+.tabs button{min-height:64px;padding:0 14px;border:0;border-radius:0;color:var(--mut);transition:color .15s}.tabs button:hover{background:none;color:var(--ink)}.tabs button:focus-visible{outline-offset:-8px}
+.tabs svg{display:none}.tabs i{position:absolute;left:0;bottom:0;width:0;height:3px;background:var(--hot);transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1)}
+.tabbar{display:none}[data-tab][aria-current]{color:var(--ink)}
+#inst{color:var(--ink);border-color:var(--line);padding-inline:14px;font-size:15px}
+#hRow{display:flex;align-items:center;gap:8px;padding:0;font-size:15px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}#hRow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--hot)}#hRow:hover{background:none;color:var(--ink)}
+@media(max-width:759px){
+  .tabs{display:none}.top{position:relative;min-height:58px;justify-content:space-between}.logo svg{height:27px}
+  .tabbar{position:fixed;inset:auto 0 0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--pan);border-top:1px solid var(--line);padding:2px 6px max(2px,env(safe-area-inset-bottom))}
+  .tabbar button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:60px;padding:0;border:0;color:var(--mut);font-size:13px;line-height:1.2}.tabbar button:hover{background:none;color:var(--ink)}.tabbar button:active svg{scale:.9}
+  .tabbar svg{width:23px;height:23px;fill:currentColor;transition:scale .1s}.tabbar [aria-current] svg{fill:var(--hot)}
+  #home{padding-bottom:84px}
+}
+.pt{font-size:clamp(39px,5.5vw,66px);font-weight:500;letter-spacing:-.045em;line-height:1;text-wrap:balance}
+.pl{margin-top:12px;font-size:18px;line-height:1.45;max-width:46ch}
+</style>
+<claude-header class="top"><h1 class="logo"><button id="again" title="Play the opening again"><svg viewBox="0 0 710.5 160.5" role="img" aria-label="cloudrill"><path fill="currentColor" fill-rule="evenodd" d="M73 60.43A52 52 0 1 0 73 155.57V131.18A29.5 33 0 1 1 73 84.82ZM100 0H121V158H100ZM144 108A52 52 0 1 1 248 108A52 52 0 1 1 144 108ZM166.5 108A29.5 33 0 1 0 225.5 108A29.5 33 0 1 0 166.5 108ZM270 58H291V115A24 27 0 0 0 339 115V58H360V115A45 45 0 0 1 270 115ZM454 60.43A52 52 0 1 0 454 155.57V131.18A29.5 33 0 1 1 454 84.82ZM512.5 158V100A44 44 0 0 1 556.5 56H566.5V75H556.5A23 25 0 0 0 533.5 100V158ZM583.5 58H604.5V158H583.5ZM580.4 20A13.6 13.6 0 1 1 607.6 20A13.6 13.6 0 1 1 580.4 20ZM636.5 0H657.5V158H636.5ZM689.5 0H710.5V158H689.5Z"/><path fill="var(--hot)" d="M460.5 0H481.5V158H460.5Z"/></svg></button></h1><nav class="tabs" aria-label="Main"></nav><button id="hRow" class="quiet" data-tab="progress" hidden></button><button id="inst" class="quiet" hidden></button></claude-header>
+
+<style>
+#today{display:grid;gap:clamp(14px,2.4vw,26px) clamp(28px,5.4vw,76px);padding-block:clamp(10px,3.6vw,46px) 60px}
+.cloud{margin:0}.cloud svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:pan-y}
+.cloud circle{fill:light-dark(#bfc3c9,#40444b);transition:fill .3s,r .3s}.cloud .met{fill:var(--ink)}.cloud .due{fill:var(--hot)}
+.cloud .pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--w)}@keyframes pop{0%{transform:scale(0);fill:var(--hot)}60%{fill:var(--hot)}}
+.cloud .at{stroke:var(--ink);stroke-width:7}
+.cloud figcaption{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:baseline;min-height:50px;padding-top:14px;font-size:16px;color:var(--mut)}
+.key::before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%;background:light-dark(#bfc3c9,#40444b)}.key.met::before{background:var(--ink)}.key.due::before{background:var(--hot)}
+.cloud .term{color:var(--ink)}.cloud figcaption>span:not(.key){flex:1 1 0;line-height:1.4}
+@media(min-width:760px){#today{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto 1fr}.cloud{grid-area:1/2/3/3;align-self:center}}
+.plan{container-type:inline-size;list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 14px;align-items:center;min-height:68px;padding:9px 18px}
+.plan li+li:not(.now){border-top:1px solid var(--line)}.plan .now+li{border-color:transparent!important}
+.plan i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mut)}.plan i svg{display:block;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.plan b{display:block;font-size:18px;font-weight:500;line-height:1.28}.plan p{font-size:15px;line-height:1.4;color:var(--mut)}.plan .did b{color:var(--mut);font-weight:400}
+.plan .now{background:var(--pan);border-radius:10px;padding:20px 18px;margin-block:2px}.plan .now b{font-size:clamp(21px,2.1vw,25px);letter-spacing:-.02em;line-height:1.16}.plan .now p{margin-top:5px;font-size:16px;color:var(--ink)}.plan .now p b{display:inline;font:inherit;font-weight:600;letter-spacing:0}.plan .now i{align-self:start;padding-top:3px}
+.plan .now button{min-height:52px;padding-inline:22px;font-size:17px}.plan .deep{grid-column:2/-1;justify-self:start;min-height:40px;padding:0;margin-top:6px;border:0;font-weight:400;font-size:16px;text-decoration:underline 2px var(--hot);text-underline-offset:.25em}.plan .deep:hover{background:none;color:var(--ink)}
+@container (max-width:430px){.plan li{padding-inline:14px;gap:0 10px}.plan .now{padding:16px 14px 14px}.plan .now>button:not(.deep){grid-column:1/-1;margin-top:14px}}
+.wait{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;margin-top:16px;padding-inline:18px;font-size:16px;line-height:1.42;color:var(--mut)}.wait b{font-weight:500;color:var(--ink)}.wait button{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline 2px var(--hot);text-underline-offset:.25em}.wait button:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:2px}
+@media(max-width:560px){.wait{padding-inline:14px}}
+</style>
+<section id="today" aria-label="Today">
+  <div><h2 class="pt" id="dayT"></h2><p class="pl" id="dayS"></p></div>
+  <figure class="cloud"><svg id="cloud" role="img"></svg><figcaption id="cCap"></figcaption></figure>
+  <div><ol class="plan" id="plan"></ol><div id="coach"></div></div>
+</section>
+<section id="study" aria-label="Study" hidden></section>
+<section id="arcade" aria-label="Play" hidden></section>
+
+<style>
+#progress{padding-block:clamp(10px,3.6vw,46px) 60px}#progress h3{font-size:clamp(23px,2.7vw,30px);font-weight:500;letter-spacing:-.025em;line-height:1.12;margin:clamp(40px,5.4vw,68px) 0 18px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(24px,3.4vw,40px) 0 0;border-block:1px solid var(--line)}
+.stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:16px 0}.stats div+div{border-left:1px solid var(--line);padding-left:clamp(12px,2.4vw,30px)}
+.stats dt{color:var(--mut);font-size:clamp(14px,1.8vw,16px);line-height:1.3;margin-top:6px}.stats dd{font-size:clamp(34px,5.4vw,60px);font-weight:500;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}.stats small{font-size:.42em;letter-spacing:-.01em;color:var(--mut);margin-left:.3em}
+.scale{--d:clamp(6px,1.12vw,12.5px);--g:calc(var(--d)*.34)}
+#piles,#labs{display:grid;grid-template-columns:minmax(0,var(--new,2fr)) repeat(6,minmax(0,1fr));column-gap:7px}
+.pile{display:flex;flex-wrap:wrap-reverse;align-content:flex-start;gap:var(--g);min-height:96px;padding-bottom:9px}
+.pile i{width:var(--d);height:var(--d);border-radius:50%;background:var(--ink)}
+.pile i.new{background:light-dark(#bfc3c9,#40444b)}
+.pile i.due{background:var(--hot)}
+.ruler{height:13px;border-top:2px solid var(--ink);background:repeating-linear-gradient(90deg,var(--mut) 0 1px,transparent 1px 1%)}
+#labs div{padding-top:5px;line-height:1.15;font-size:clamp(13px,1.7vw,16px)}
+#labs .sm{display:none}
+@media(max-width:620px){#labs .sm{display:inline}#labs .lg{display:none}}
+#labs b{display:block;font-size:clamp(17px,2.4vw,24px);font-weight:500;font-variant-numeric:tabular-nums}
+.scale p{color:var(--mut);margin-top:18px;max-width:68ch}
+input,select{min-height:44px;border:1px solid var(--ink);border-radius:6px;background:var(--pan);padding:0 12px;font-size:16px}
+select{appearance:none;padding-right:36px;cursor:pointer;background:linear-gradient(45deg,#0000 50%,currentColor 51%) calc(100% - 18px) 55%/6px 6px no-repeat,linear-gradient(135deg,currentColor 49%,#0000 50%) calc(100% - 12px) 55%/6px 6px no-repeat,var(--pan)}
+.meter{display:none;height:8px;background:var(--line)}
+.meter i{display:block;height:100%;background:var(--ink);width:0}
+@media(min-width:640px){.meter{display:block}}
+.tr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:3px 20px;padding:11px 0;border-top:1px solid var(--line)}
+.tr .term{font-size:15px;overflow-wrap:break-word}
+.tr em,.more{grid-column:2;font-style:normal;color:var(--mut)}
+.more summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;padding-block:3px;list-style:none}.more summary::-webkit-details-marker{display:none}.more summary::before{content:"";flex:none;width:7px;height:7px;margin-left:1px;border:solid currentColor;border-width:0 1.6px 1.6px 0;rotate:-45deg;transition:rotate .15s}.more[open] summary::before{rotate:45deg}.more summary:hover{color:var(--ink)}
+.more p{color:var(--ink);margin:4px 0 8px;max-width:68ch}.more b{font-weight:500}
+@media(max-width:620px){.tr{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px}.tr .term{font-size:13.5px}.more{grid-column:1/-1}}
+.set{border-top:1px solid var(--line)}.set>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;min-height:72px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set b{display:block;font-weight:500;font-size:17px}.set p{color:var(--mut);font-size:15px;max-width:62ch}
+.set span{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+</style>
+<section id="progress" aria-label="Progress" hidden>
+  <div id="ladder"></div>
+  <h3>What your memory holds</h3>
+  <dl class="stats">
+    <div><dt>Terms met</dt><dd id="sMet"></dd></div>
+    <div><dt>Locked in</dt><dd id="sLock"></dd></div>
+    <div><dt>Days in a row</dt><dd id="sRow"></dd></div>
+  </dl>
+  <h3>When each term comes back</h3>
+  <div class="scale">
+    <div id="piles" role="img"></div>
+    <div class="ruler"></div>
+    <div id="labs"></div>
+    <p>Each dot is one term. Remember it and it moves right, to a longer wait before the next check. Miss it and it goes back to 1 day. Once you’ve remembered it after a month without seeing it, it’s locked in.</p>
+  </div>
+  <h3>Settings</h3>
+  <div class="set">
+    <div><label for="npd"><b>New terms a day</b><p id="pace"></p></label><select id="npd"><option>5</option><option>10</option><option>15</option><option>25</option><option>40</option></select></div>
+    <div><div><b>Sound</b><p>Clicks, engines, and the teacher’s voice.</p></div><button id="setSnd"></button></div>
+    <div><div><b>Your progress</b><p id="save"></p></div><span><button id="wipeYes" hidden>Yes, erase everything</button><button id="wipe">Start over</button></span></div>
+  </div>
+</section>
+<nav class="tabbar" aria-label="Main"></nav>
+</div>
+
+<div id="play" hidden>
+<style>
+#end{max-width:780px;margin:auto;padding:10px 16px 0}
+#play{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,748px) minmax(16px,1fr)}#play>*{grid-column:2}#play>.ptop{grid-column:1/-1}
+.ptop{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;min-height:56px;padding:0 max(6px,1vw);background:var(--bg)}#play .prog{max-width:560px;margin-inline:auto}
+.prog{flex:1;height:12px;position:relative;border-top:2px solid var(--ink);background:repeating-linear-gradient(90deg,var(--mut) 0 1px,transparent 1px 2.5%)}
+.prog i{position:absolute;top:-7px;left:0;width:4px;height:22px;margin-left:-2px;background:var(--hot);transition:left .35s}
+
+#left{font-variant-numeric:tabular-nums;color:var(--mut);min-width:54px;text-align:right}
+.face{background:var(--pan);border-radius:10px;margin-top:8px;padding:clamp(18px,4.4vw,36px);min-height:clamp(150px,22vh,240px);display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.face>div{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:clamp(14px,3.7vw,15px)}
+#side{flex:none}#ask0{text-align:right}
+#prompt{font-weight:500;overflow-wrap:break-word}
+#prompt.term{font-size:clamp(27px,6.3vw,46px);line-height:1.12;letter-spacing:-.04em}
+#prompt.term code{font-size:1em}
+#prompt.mean{font-size:clamp(22px,4.6vw,33px);line-height:1.24;letter-spacing:-.02em}
+#prompt.part{color:var(--mut)}
+mark{background:none;color:var(--ink);text-decoration:underline 3px var(--hot);text-underline-offset:.2em}
+#ask{font-size:18px;font-weight:500;margin:18px 0 10px}
+.opts{display:grid;gap:8px}
+.opts button,.gopts button{transition:scale .09s}.opts button:not(:disabled):active,.gopts button:not(:disabled):active{scale:.98}
+.opts button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;min-height:56px;padding:10px 16px;background:var(--pan);border-color:var(--line);font-weight:400;font-size:17px;line-height:1.32}
+.opts button:not(:disabled):hover{border-color:var(--ink);background:var(--pan);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts button:disabled{cursor:default;opacity:.55}
+.opts small{font-size:15px;color:var(--mut)}
+.opts .term{font-size:16px}
+.opts button.ok{background:var(--ink);color:var(--bg);border-color:var(--ink);opacity:1}
+.opts button.no{background:var(--hot);color:#0d0e10;border-color:var(--hot);opacity:1}
+.opts .ok small,.opts .no small{color:inherit}
+#tf{display:flex;gap:8px}
+#typed{flex:1;min-height:56px;font-size:19px;font-family:var(--mono)}
+#tf button{min-height:56px}
+.row{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px}
+#after{scroll-margin-top:66px;margin-top:18px;border-top:2px solid var(--ink);padding-top:14px}
+#after h2{font-size:23px;font-weight:600;letter-spacing:-.01em;line-height:1.2;outline:none}
+#after p{margin-top:6px}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 18px;margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
+.pair em{grid-column:2;font-style:normal;color:var(--mut)}.tech{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.pair+.tech{margin-top:0;border-top:0;padding-top:0}
+.pair mark{font-weight:600;text-decoration-thickness:2px}
+.tech{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.tech b{font-size:15px;font-weight:500;color:var(--mut)}
+#after .tech p{margin-top:2px;max-width:70ch}
+.acts{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding-block:12px max(12px,env(safe-area-inset-bottom))}
+.acts button{min-height:54px;flex:1 1 auto}
+.acts .hot{flex:3 1 160px;font-size:18px}
+</style>
+  <div class="ptop"><button id="stop" class="quiet leave" aria-label="Leave" title="Leave"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button><div class="prog" id="prog" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="left"></span><button id="undo" class="quiet">Undo</button><button id="snd" class="quiet spk"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.500v-11L6 8z"/><path class="on" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5a7 7 0 0 1 0 10"/><path class="off" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div>
+  <div class="face"><div><span id="side"></span><span id="ask0"></span></div><p id="prompt"></p></div>
+  <p id="ask"></p>
+  <div id="answers"></div>
+  <div id="after" aria-live="polite" hidden></div>
+</div>
+
+<div id="end" hidden>
+<style>
+#end{padding-block:28px 60px}
+#end h1{font-size:clamp(39px,5.5vw,66px);font-weight:500;line-height:1;letter-spacing:-.045em}
+.score{font-size:clamp(80px,17vw,150px);line-height:.85;font-weight:500;letter-spacing:-.06em;margin:28px 0 10px;font-variant-numeric:tabular-nums}
+.score small{font-size:.32em;letter-spacing:-.03em;color:var(--mut)}
+#eSub{max-width:56ch;margin-bottom:22px}
+#end h2{font-size:22px;font-weight:600;margin:34px 0 8px}
+.by{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,40%) 56px;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.by .meter{display:block}
+.by span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#ePlan{margin-bottom:12px}#end .row button{min-height:52px;padding-inline:24px}
+</style>
+  <h1 id="eHead"></h1>
+  <p class="score" id="eScore"></p>
+  <p id="eSub"></p>
+  <ol class="plan" id="ePlan" hidden></ol>
+  <div class="row"><button id="eHome" class="hot">Done</button><button id="eMore"></button></div>
+  <div id="eBody"></div>
+</div>
+
+<div id="game" hidden></div>
+
+<script>
+// Every term from the lesson, in the same words. One line per table row:
+// [section, term, meaning, extras]
+//   p     one card per part: [term, its words in the row, wording that stands alone, extras]
+//   q     wording for questions, where the row would give its own answer away
+//   std   the same, for a row with a single term
+//   solo  ask about the parts without showing the whole row
+//   x     what the letters stand for      n   a note shown with the answer
+//   a     other spellings to accept       near  terms people mix it up with
+//   nt    never ask to type it            tag   context shown after the name
+//   act   first move (the errors table)
+// A card's id comes from its term, and saved progress is keyed by id: rewording a term resets it.
+const SECT=["The cloud itself","The computer you rent","The network","Containers and Kubernetes","Data","Security","Staying up and growing","Shipping changes","Watching it","Money","Moving in","When it breaks","The interview"];
+const DATA=[
+[0,"Cloud computing","Renting someone else's computers by the second",{a:["cloud"],near:["Region","Managed service"]}],
+[0,"Region and availability zone","A group of data centers in one area, and a section of that group with its own power",{p:[
+  ["Region","A group of data centers in one area"],
+  ["Availability zone","a section of that group with its own power","A section of a region with its own power",{a:["az","zone"]}]]}],
+[0,"IaaS, PaaS, SaaS","Rent an empty kitchen, rent one that's already set up, or just order the pizza",{p:[
+  ["IaaS","Rent an empty kitchen",,{x:"infrastructure as a service"}],
+  ["PaaS","rent one that's already set up","Rent a kitchen that's already set up",{x:"platform as a service"}],
+  ["SaaS","just order the pizza",,{x:"software as a service"}]]}],
+[0,"Managed service","They do the chores",{a:["managed"],near:["Shared responsibility model","Service quota"]}],
+[0,"Shared responsibility model","They lock the building, you lock your own door",{a:["shared responsibility"],near:["Managed service","Service quota"]}],
+[0,"API","A menu that programs can order from",{x:"application programming interface",near:["SDK","Console"]}],
+[0,"Console, CLI, SDK","Ordering by clicking, by typing, or from inside your code",{p:[
+  ["Console","Ordering by clicking",,{a:["aws console"]}],
+  ["CLI","by typing","Ordering by typing",{x:"command-line interface",a:["command line"]}],
+  ["SDK","from inside your code","Ordering from inside your code",{x:"software development kit"}]]}],
+[0,"Control plane and data plane","The control panel, and the machines it controls",{q:"The panel of switches, and the machines it runs",p:[
+  ["Control plane","The panel of switches"],
+  ["Data plane","the machines it runs","The machines the switches run"]]}],
+[0,"Service quota","The most they'll rent you until you ask for more",{a:["quota","service limit"],near:["Shared responsibility model","Managed service"]}],
+
+[1,"Shell","Typing orders to a computer instead of clicking",{a:["command line","cli","terminal"],near:["SSH","Bash"]}],
+[1,"SSH","A private, locked line to a computer far away",{x:"secure shell",near:["Shell","Environment variable"]}],
+[1,"Process and service","A running program, and one that runs in the background all the time",{p:[
+  ["Process","A running program"],
+  ["Service","one that runs in the background all the time","A program that runs in the background all the time",{tag:"Linux",a:["daemon","background service"]}]]}],
+[1,"File permissions","Who may read, change or run a file",{a:["permissions"],near:["Environment variable","Process"]}],
+[1,"Environment variable","A sticky note the program reads when it starts",{a:["env var","env variable"],near:["Log","File permissions"]}],
+[1,"Log","The program's diary",{near:["Environment variable","Exit code"]}],
+[1,"Exit code","0 means it worked, anything else means it didn't. 137 means it was killed, usually for using too much memory",{solo:1,p:[
+  ["Exit code","0 means it worked, anything else means it didn't",,{a:["exit status"],near:["Log","Process"]}],
+  ["Exit code 137","it was killed, usually for using too much memory",,{a:["137"]}]]}],
+[1,"Cron job","An alarm clock that runs a task",{a:["cron","crontab"],near:["Serverless function (Lambda)","Process"]}],
+[1,"Bash and Python","Bash chains commands together, Python handles anything that needs logic",{solo:1,p:[
+  ["Bash","chains commands together"],
+  ["Python","handles anything that needs logic"]]}],
+[1,"Virtual machine (EC2)","A whole rented computer",{a:["vm","ec2 instance"],near:["AMI","Serverless function (Lambda)"]}],
+[1,"AMI","A copy of a finished computer, used to stamp out more",{x:"Amazon Machine Image",a:["machine image"],near:["Virtual machine (EC2)","Auto Scaling group"]}],
+[1,"`m7g.large`","A label: family m, generation 7, chip g, size large",{solo:1,p:[
+  ["The m in `m7g.large`","family m","The family",{nt:1}],
+  ["The 7 in `m7g.large`","generation 7","The generation",{nt:1}],
+  ["The g in `m7g.large`","chip g","The chip",{nt:1}],
+  ["The large in `m7g.large`","size large","The size",{nt:1}]]}],
+[1,"Auto Scaling group","Adds servers when it's busy, removes them when it's quiet, replaces dead ones",{a:["asg","auto scaling"],near:["Virtual machine (EC2)","Cron job"]}],
+[1,"Serverless function (Lambda)","Code that runs when something happens, then goes away. One run can last up to 30 minutes",{std:"Code that runs when something happens, then goes away",n:"One run can last up to 30 minutes.",a:["serverless","function","lambda function"],near:["Cron job","Virtual machine (EC2)"]}],
+[1,"Cold start","The oven warming up before the first pizza",{near:["Serverless function (Lambda)","Auto Scaling group"]}],
+[1,"GPU","A chip that does thousands of small sums at once, which is what most AI runs on",{x:"graphics processing unit",near:["Model API (Bedrock)","Virtual machine (EC2)"]}],
+[1,"Model API (Bedrock)","Someone else's AI, billed by how much text goes in and out",{near:["GPU","Serverless function (Lambda)"]}],
+
+[2,"IP address, private IP","The number that locates a computer, and an extension that only works inside the building",{p:[
+  ["IP address","The number that locates a computer",,{a:["ip","public ip"],near:["DNS","Port"]}],
+  ["Private IP","an extension that only works inside the building",,{a:["private ip address"],near:["VPC","Port"]}]]}],
+[2,"DNS","The contacts app: name in, number out",{x:"Domain Name System",near:["IP address","Route table"]}],
+[2,"TTL","How long everyone may keep using the old answer",{x:"time to live",near:["DNS","Health check"]}],
+[2,"Port","A numbered door: 443 for the web, 22 for SSH, 5432 for Postgres",{solo:1,p:[
+  ["Port","A numbered door",,{a:["port number"],near:["IP address","Security group"]}],
+  ["Port 443","443 for the web","The door for the web",{a:["443"]}],
+  ["Port 22","22 for SSH","The door for SSH",{a:["22"]}],
+  ["Port 5432","5432 for Postgres","The door for Postgres",{a:["5432"]}]]}],
+[2,"TCP and UDP","A phone call where both sides confirm, and a shout where nobody does",{p:[
+  ["TCP","A phone call where both sides confirm",,{x:"Transmission Control Protocol",near:["VPN"]}],
+  ["UDP","a shout where nobody does","A shout where nobody confirms",{x:"User Datagram Protocol",near:["Health check"]}]]}],
+[2,"TLS, the S in HTTPS","An ID check, then a sealed envelope",{x:"Transport Layer Security",a:["tls","ssl","https"],near:["VPN","WAF"]}],
+[2,"CIDR (`/16`, `/24`)","How many addresses you set aside. A bigger number after the slash means fewer",{x:"Classless Inter-Domain Routing",a:["cidr block","cidr range"],near:["VPC","IP address"]}],
+[2,"VPC","Your private building",{x:"virtual private cloud",near:["Public subnet","VPC endpoint"]}],
+[2,"Public and private subnets","Rooms with a door to the street, and rooms without",{p:[
+  ["Public subnet","Rooms with a door to the street","A room with a door to the street",{a:["public"],near:["Internet gateway"]}],
+  ["Private subnet","rooms without","A room without a door to the street",{a:["private"],near:["VPC"]}]]}],
+[2,"Route table","The signs saying which way to go",{a:["routing table","route"],near:["DNS","Network ACL"]}],
+[2,"Internet gateway","The front door",{a:["igw"],near:["NAT gateway","VPC endpoint"]}],
+[2,"NAT gateway","An exit-only door with a toll",{x:"NAT: network address translation",a:["nat"],near:["Internet gateway","VPC endpoint"]}],
+[2,"Security group","A guest list for one thing. It remembers who you called, so replies get in",{near:["Network ACL","WAF"]}],
+[2,"Network ACL","A guest list for a whole room, with no memory",{x:"ACL: access control list",a:["nacl","acl"],near:["Security group","WAF"]}],
+[2,"Load balancer","The host who sends each order to a free cook",{a:["elb"],near:["Health check","CDN"]}],
+[2,"ALB and NLB","One reads the order before choosing a cook, the other passes it along fast",{p:[
+  ["ALB","reads the order before choosing a cook",,{x:"Application Load Balancer",near:["WAF"]}],
+  ["NLB","passes it along fast","Passes the order along fast, without reading it",{x:"Network Load Balancer",near:["WAF"]}]]}],
+[2,"Health check","\"Are you okay?\" asked every few seconds",{near:["Load balancer","TTL"]}],
+[2,"CDN","Copies of your files kept close to customers",{x:"content delivery network",near:["Load balancer","DNS"]}],
+[2,"WAF","A bouncer who reads each request and stops known tricks",{x:"web application firewall",near:["Security group","Network ACL"]}],
+[2,"VPC peering, Transit Gateway","A hallway between two buildings, and a station that connects many",{p:[
+  ["VPC peering","A hallway between two buildings",,{a:["peering"],near:["VPC endpoint","VPN"]}],
+  ["Transit Gateway","a station that connects many","A station that connects many buildings",{a:["tgw"],near:["Direct Connect","VPC endpoint"]}]]}],
+[2,"VPN, Direct Connect","A locked tunnel on the public road, and a road of your own",{p:[
+  ["VPN","A locked tunnel on the public road",,{x:"virtual private network",near:["VPC peering","VPC endpoint"]}],
+  ["Direct Connect","a road of your own",,{near:["VPC peering","Transit Gateway"]}]]}],
+[2,"VPC endpoint","A side door straight to AWS's own services",{a:["gateway endpoint","privatelink"],near:["NAT gateway","Internet gateway"]}],
+
+[3,"Container","Your app in a box with everything it needs",{near:["Image","Pod"]}],
+[3,"Dockerfile, image, registry","The recipe, the mold it makes, and the shelf where molds are kept",{p:[
+  ["Dockerfile","The recipe",,{near:["Helm"]}],
+  ["Image","the mold it makes","The mold the recipe makes",{a:["container image","docker image"],near:["Container"]}],
+  ["Registry","the shelf where molds are kept",,{a:["container registry","ecr"],near:["Namespace"]}]]}],
+[3,"Kubernetes","A thermostat: you set how many copies you want, and it holds that number",{a:["k8s"],near:["Helm","Container"]}],
+[3,"Cluster and node","A team of computers, and one computer on the team",{p:[
+  ["Cluster","A team of computers",,{near:["Namespace","Pod"]}],
+  ["Node","one computer on the team",,{a:["worker node"],near:["Pod","Container"]}]]}],
+[3,"Pod","One running copy of your app, replaceable at any time",{near:["Container","Node"]}],
+[3,"Deployment","\"Keep three of these running, and swap them gently when I change the recipe\"",{near:["StatefulSet","DaemonSet"]}],
+[3,"StatefulSet","The same, for copies that need a fixed name and their own disk, such as databases",{std:"Keeps copies running that each need a fixed name and their own disk, such as databases",near:["Deployment","DaemonSet"]}],
+[3,"DaemonSet","One copy on every computer, for jobs like collecting logs",{near:["Deployment","StatefulSet"]}],
+[3,"Service","One phone number that rings whichever copy is up",{tag:"Kubernetes",near:["Ingress","Service mesh"]}],
+[3,"Ingress, Gateway API","The front desk for outside visitors. Learn Gateway API, because ingress-nginx, the old favorite, lost support in March 2026",{solo:1,p:[
+  ["Ingress","The front desk for outside visitors","The older front desk for outside visitors",{near:["Service (Kubernetes)","Service mesh"]}],
+  ["Gateway API","Learn Gateway API","The newer front desk for outside visitors, and the one to learn",{n:"ingress-nginx, the old favorite, lost support in March 2026.",near:["Service (Kubernetes)","Service mesh"]}]]}],
+[3,"ConfigMap and Secret","Settings and passwords kept outside the box. Secrets aren't locked away by default, so limit who can read them",{q:"Settings and passwords kept outside the box",p:[
+  ["ConfigMap","Settings","Settings kept outside the box",{near:["Helm","Namespace"]}],
+  ["Secret","passwords","Passwords kept outside the box",{tag:"Kubernetes",a:["secrets"],n:"They aren't locked away by default, so limit who can read them.",near:["Registry","Network policy"]}]]}],
+[3,"Namespace","Folders that keep teams apart",{near:["Cluster","Network policy"]}],
+[3,"Request and limit","The seat you reserved, and the most you may take",{p:[
+  ["Request","The seat you reserved",,{a:["resource request"],near:["HPA","Node"]}],
+  ["Limit","the most you may take",,{a:["resource limit"],near:["HPA","Network policy"]}]]}],
+[3,"Readiness and liveness probes","\"Can you take customers yet?\" and \"Do you need a restart?\"",{p:[
+  ["Readiness probe","\"Can you take customers yet?\"",,{a:["readiness","readiness check"],near:["Request","Service (Kubernetes)"]}],
+  ["Liveness probe","\"Do you need a restart?\"",,{a:["liveness","liveness check"],near:["Deployment","Operator"]}]]}],
+[3,"HPA and Karpenter","One adds copies of the app, the other adds computers to put them on",{p:[
+  ["HPA","adds copies of the app","Adds copies of the app when it's busy",{x:"Horizontal Pod Autoscaler",near:["DaemonSet","Operator"]}],
+  ["Karpenter","adds computers to put them on","Adds computers to put the copies on",{a:["cluster autoscaler"],near:["DaemonSet","Operator"]}]]}],
+[3,"Network policy","Guest lists between Pods, which only work if the cluster's network plug-in enforces them",{std:"Guest lists between Pods, which only work if the cluster's plug-in enforces them",near:["Namespace","Service mesh"]}],
+[3,"Service mesh","An assistant for every app that encrypts, retries and counts its calls",{near:["Network policy","Operator"]}],
+[3,"Helm","An installer with settings",{near:["Operator","Dockerfile"]}],
+[3,"Operator","A robot that knows how to look after one kind of app",{near:["Helm","Karpenter"]}],
+
+[4,"Block, file, object storage","A hard drive for one computer, a shared folder, and an endless closet where everything has a web address",{p:[
+  ["Block storage","A hard drive for one computer",,{a:["block","ebs"]}],
+  ["File storage","a shared folder",,{a:["file","efs"]}],
+  ["Object storage","an endless closet where everything has a web address",,{a:["object","s3"]}]]}],
+[4,"Lifecycle rule","Old files move themselves to the cheap attic",{a:["lifecycle","lifecycle policy"],near:["Versioning","Object storage"]}],
+[4,"Versioning","Undo for files",{near:["Lifecycle rule","Transaction (ACID)"]}],
+[4,"Relational database (Postgres)","Linked tables with strict rules that you can ask anything",{a:["sql","sql database","relational","rds","postgresql"],near:["NoSQL (DynamoDB)","Data warehouse"]}],
+[4,"NoSQL (DynamoDB)","A giant coat check. Hand over the ticket and you get your coat instantly, but don't ask how many are red",{a:["key value store"],near:["Relational database (Postgres)","Cache (Redis)"]}],
+[4,"Vector database","A library shelved by meaning, used to feed AI",{a:["vector db","vector store"],near:["Data warehouse","Index"]}],
+[4,"Index","The index at the back of a book",{std:"The list at the back of a book that tells you which page to open",near:["Cache (Redis)","Sharding"]}],
+[4,"Transaction (ACID)","All or nothing: money can't leave one account without landing in the other",{x:"ACID: atomicity, consistency, isolation, durability",near:["Eventual consistency","CAP theorem"]}],
+[4,"Read replica","A copy for people who only want to look, a moment behind",{a:["replica"],near:["Multi-AZ standby","Cache (Redis)"]}],
+[4,"Multi-AZ standby, failover","An understudy who knows every line, and the moment they walk on stage",{p:[
+  ["Multi-AZ standby","An understudy who knows every line",,{a:["multi az","standby"],near:["Read replica"]}],
+  ["Failover","the moment they walk on stage","The moment the understudy walks on stage",{a:["fail over"],near:["Eventual consistency"]}]]}],
+[4,"Sharding","Splitting the phone book into A to M and N to Z",{a:["shard","partitioning"],near:["Index","Read replica"]}],
+[4,"Connection pool","A few open phone lines that everyone shares",{a:["connection pooling"],near:["Queue (SQS)","Cache (Redis)"]}],
+[4,"Cache (Redis)","The answer on a sticky note, with a time to throw it away",{a:["caching","valkey"],near:["Read replica","Index"]}],
+[4,"Queue (SQS)","The ticket rail in the kitchen",{a:["message queue"],near:["Stream (Kafka, Kinesis)","Pub/sub (SNS, EventBridge)","Dead-letter queue"]}],
+[4,"Dead-letter queue","The tray for tickets nobody could handle",{a:["dlq"],near:["Queue (SQS)","Stream (Kafka, Kinesis)"]}],
+[4,"Pub/sub (SNS, EventBridge)","One announcement, many listeners",{a:["publish subscribe"],near:["Queue (SQS)","Stream (Kafka, Kinesis)"]}],
+[4,"Stream (Kafka, Kinesis)","A recording of everything that happened, which anyone can replay",{a:["streaming","event stream"],near:["Queue (SQS)","Pub/sub (SNS, EventBridge)"]}],
+[4,"Data lake and warehouse","A giant box of everything, and a tidy library built for questions",{p:[
+  ["Data lake","A giant box of everything",,{a:["lake"],near:["Stream (Kafka, Kinesis)","File storage"]}],
+  ["Data warehouse","a tidy library built for questions",,{a:["warehouse"],near:["Vector database","Relational database (Postgres)"]}]]}],
+[4,"ETL (Glue), Athena","Cleaning data on its way in, and asking questions of plain files",{p:[
+  ["ETL (Glue)","Cleaning data on its way in",,{x:"extract, transform, load",near:["Stream (Kafka, Kinesis)","Lifecycle rule"]}],
+  ["Athena","asking questions of plain files",,{near:["Data warehouse","Index"]}]]}],
+[4,"Eventual consistency","The copy catches up a moment later",{a:["eventually consistent"],near:["Transaction (ACID)","CAP theorem"]}],
+[4,"CAP theorem","The phone line between two shops is cut. Stop selling, or risk selling the last one twice",{x:"CAP: consistency, availability, partition tolerance",a:["cap"],near:["Eventual consistency","Transaction (ACID)"]}],
+
+[5,"Authentication and authorization","Who are you, and what may you do?",{p:[
+  ["Authentication","Who are you","Who are you?",{a:["authn"],near:["Explicit deny","Blast radius"]}],
+  ["Authorization","what may you do?",,{a:["authz"],near:["Blast radius","CVE"]}]]}],
+[5,"IAM policy","A list of who may do what to which thing",{x:"IAM: identity and access management",a:["policy","iam"],near:["Role","Permission boundary"]}],
+[5,"Explicit deny","One \"no\" beats any number of \"yes\"",{a:["deny"],near:["Least privilege","SCP"]}],
+[5,"Least privilege","Only hand out the keys someone needs",{a:["principle of least privilege"],near:["Explicit deny","Zero trust"]}],
+[5,"Role and access key","A visitor badge that expires, and a house key that never does",{p:[
+  ["Role","A visitor badge that expires",,{a:["iam role"],near:["Permission boundary","SSO, OIDC"]}],
+  ["Access key","a house key that never does","A house key that never expires",{near:["KMS","Secrets Manager"]}]]}],
+[5,"Permission boundary","A cap on how much access a badge can ever carry",{a:["permissions boundary"],near:["SCP","Role"]}],
+[5,"SCP","House rules that even an account's admin can't break",{x:"service control policy",near:["Permission boundary","Explicit deny"]}],
+[5,"SSO, OIDC","One trusted ID accepted at every door, for people and for machines",{x:"single sign-on, and OpenID Connect",a:["sso","oidc","single sign on","openid connect"],near:["Zero trust","Role"]}],
+[5,"Encryption in transit and at rest","Locked in the truck, and locked in the safe",{p:[
+  ["Encryption in transit","Locked in the truck",,{a:["in transit","transit"],near:["Secrets Manager","Session Manager"]}],
+  ["Encryption at rest","locked in the safe",,{a:["at rest"],near:["Secrets Manager","KMS"]}]]}],
+[5,"KMS","The keeper of the keys, who writes down every use",{x:"Key Management Service",near:["Secrets Manager","CloudTrail"]}],
+[5,"Secrets Manager","A password vault for apps",{a:["secret manager"],near:["KMS","Session Manager"]}],
+[5,"CVE and patch","A public notice that software has a hole, and the fix",{p:[
+  ["CVE","A public notice that software has a hole",,{x:"Common Vulnerabilities and Exposures",near:["Blast radius","GuardDuty"]}],
+  ["Patch","the fix","The fix for a hole in software",{a:["patching"],near:["Blast radius","Session Manager"]}]]}],
+[5,"CloudTrail and GuardDuty","The security cameras, and the guard watching them",{q:"The security cameras, and the watchman studying them",p:[
+  ["CloudTrail","The security cameras",,{near:["KMS","CVE"]}],
+  ["GuardDuty","the watchman studying them","The watchman studying the cameras",{near:["KMS","CVE"]}]]}],
+[5,"Session Manager","A way into a server with no door open to the street",{near:["Secrets Manager","Zero trust"]}],
+[5,"Zero trust","Check ID at every door, even inside the building",{near:["SSO, OIDC","Least privilege"]}],
+[5,"Blast radius","How much burns if this goes wrong",{near:["CVE","Permission boundary"]}],
+[5,"SOC 2, HIPAA, PCI DSS, FedRAMP","Rule books you may have to prove you follow: general security, health data, card data, US government work",{p:[
+  ["SOC 2","general security","The rule book for general security",{x:"SOC: System and Organization Controls"}],
+  ["HIPAA","health data","The rule book for health data",{x:"Health Insurance Portability and Accountability Act"}],
+  ["PCI DSS","card data","The rule book for card data",{a:["pci"],x:"Payment Card Industry Data Security Standard"}],
+  ["FedRAMP","US government work","The rule book for US government work",{x:"Federal Risk and Authorization Management Program"}]]}],
+
+[6,"High availability","Have two, in different places",{std:"Have two, in different places, so you're back after a blink",a:["ha"],near:["Loose coupling"]}],
+[6,"Single point of failure","The one thing that takes everything down with it",{a:["spof"],near:["Circuit breaker","Monolith"]}],
+[6,"High availability, fault tolerance, disaster recovery","Back after a blink, no blink at all, and rebuilding after the place burns down",{p:[
+  ["High availability","Back after a blink"],
+  ["Fault tolerance","no blink at all",,{a:["fault tolerant"],near:["Graceful degradation"]}],
+  ["Disaster recovery","rebuilding after the place burns down",,{a:["dr"],near:["Chaos engineering"]}]]}],
+[6,"99.9% and 99.99% uptime","About 43 minutes down a month, and about 4",{p:[
+  ["99.9% uptime","About 43 minutes down a month",,{a:["99.9%","three nines"],near:["RTO","RPO"]}],
+  ["99.99% uptime","about 4","About 4 minutes down a month",{a:["99.99%","four nines"],near:["RTO","RPO"]}]]}],
+[6,"RTO and RPO","How long can you be closed, and how much can you lose?",{p:[
+  ["RTO","How long can you be closed","How long can you be closed?",{x:"recovery time objective",near:["Latency","Throughput"]}],
+  ["RPO","how much can you lose?",,{x:"recovery point objective",near:["Latency","Throughput"]}]]}],
+[6,"Backup and restore","Spare parts in storage: cheapest and slowest",{a:["backup"],near:["Pilot light","Warm standby","Active-active"]}],
+[6,"Pilot light","A second shop with the oven lit and nobody working",{near:["Warm standby","Active-active","Backup and restore"]}],
+[6,"Warm standby","A second shop open with a tiny crew",{near:["Pilot light","Active-active","Backup and restore"]}],
+[6,"Active-active","Two shops, both serving customers",{near:["Warm standby","Pilot light","Backup and restore"]}],
+[6,"Timeout","Hang up if nobody answers",{near:["Circuit breaker","Exponential backoff with jitter","Rate limiting"]}],
+[6,"Exponential backoff with jitter","Wait longer before each redial, and don't all redial at once",{a:["exponential backoff","backoff","backoff with jitter"],near:["Timeout","Circuit breaker","Rate limiting"]}],
+[6,"Circuit breaker","Stop calling a number that's been dead all day",{near:["Timeout","Exponential backoff with jitter","Rate limiting"]}],
+[6,"Idempotent","Pressing the elevator button twice still brings one elevator",{a:["idempotency","idempotence"],near:["Stateless","Exponential backoff with jitter"]}],
+[6,"Loose coupling","One part can stop without stopping the others",{a:["loosely coupled","decoupling"],near:["Graceful degradation","Stateless"]}],
+[6,"Graceful degradation","No toppings today, but still selling pizza",{near:["Loose coupling","Circuit breaker"]}],
+[6,"Vertical and horizontal scaling","A stronger cook, and more cooks",{p:[
+  ["Vertical scaling","A stronger cook",,{a:["vertical","scaling up","scale up"],near:["Throughput","Stateless"]}],
+  ["Horizontal scaling","more cooks",,{a:["horizontal","scaling out","scale out"],near:["Throughput","Loose coupling"]}]]}],
+[6,"Stateless","Any cook can finish any order, because nothing lives in one cook's head",{near:["Idempotent","Loose coupling"]}],
+[6,"Latency and throughput","How long one pizza takes, and how many you make an hour",{p:[
+  ["Latency","How long one pizza takes",,{near:["RTO","Timeout"]}],
+  ["Throughput","how many you make an hour","How many pizzas you make an hour",{near:["Horizontal scaling","Rate limiting"]}]]}],
+[6,"Monolith and microservices","One big program, or many small ones that call each other",{p:[
+  ["Monolith","One big program",,{near:["Single point of failure","Vertical scaling"]}],
+  ["Microservices","many small ones that call each other","Many small programs that call each other",{near:["Loose coupling","Horizontal scaling"]}]]}],
+[6,"Rate limiting","\"One at a time, please\"",{a:["throttling","rate limit"],near:["Timeout","Circuit breaker"]}],
+[6,"Chaos engineering","A fire drill: break it on purpose on a calm Tuesday",{a:["chaos testing"],near:["Disaster recovery","Graceful degradation"]}],
+
+[7,"Git","Unlimited undo, with a name on every change",{near:["Branch","State (Terraform)"]}],
+[7,"Branch and pull request","A copy to try things on, and \"check my work before it goes in\"",{p:[
+  ["Branch","A copy to try things on",,{near:["Git","Artifact"]}],
+  ["Pull request","\"check my work before it goes in\"",,{a:["pr","merge request"],near:["CI","Feature flag"]}]]}],
+[7,"CI and CD","Test every change automatically, then release it automatically",{p:[
+  ["CI","Test every change automatically",,{x:"continuous integration",near:["Pull request","GitOps (Argo CD)"]}],
+  ["CD","release it automatically","Release every change automatically",{x:"continuous delivery, or continuous deployment",a:["continuous delivery","continuous deployment"],near:["Rolling release","Feature flag"]}]]}],
+[7,"Artifact","The finished box. Testing and production get the same one",{a:["build artifact"],near:["Module","Branch"]}],
+[7,"Rolling, blue-green, canary","Swap cooks one at a time, open a new shop next door, or let one table try it first",{p:[
+  ["Rolling release","Swap cooks one at a time",,{a:["rolling","rolling update","rolling deployment"],near:["Feature flag"]}],
+  ["Blue-green release","open a new shop next door",,{a:["blue green","blue green deployment"],near:["Immutable infrastructure"]}],
+  ["Canary release","let one table try it first",,{a:["canary","canary deployment"],near:["Feature flag"]}]]}],
+[7,"Feature flag","A light switch for something already installed",{a:["feature toggle"],near:["Canary release","Artifact"]}],
+[7,"Infrastructure as code (Terraform)","A text file that says what to build",{a:["iac"],near:["Ansible","Module"]}],
+[7,"`plan` and `apply`","\"Here's what I'd do\", and \"do it\"",{p:[
+  ["`terraform plan`","\"Here's what I'd do\"",,{a:["plan"],near:["State lock","Pull request"]}],
+  ["`terraform apply`","\"do it\"",,{a:["apply"],near:["State lock","Pull request"]}]]}],
+[7,"State","Its memory of what it built, sometimes with passwords inside, so guard it",{tag:"Terraform",std:"Terraform's memory of what it built, sometimes with passwords inside, so guard it",a:["terraform state","state file","tfstate"],near:["Drift","State lock"]}],
+[7,"State lock","\"Someone's using this, wait your turn\"",{a:["lock","state locking"],near:["State (Terraform)","`terraform plan`"]}],
+[7,"Drift","Somebody moved the furniture by hand",{near:["State (Terraform)","Immutable infrastructure"]}],
+[7,"Module","A recipe you reuse. Pin the version so it can't change under you",{near:["Artifact","Infrastructure as code (Terraform)"]}],
+[7,"Immutable infrastructure","Replace it, never repair it",{a:["immutable"],near:["Drift","Rolling release"]}],
+[7,"GitOps (Argo CD)","Git is the boss, and a robot makes reality match",{std:"Your change history is the boss, and a robot makes reality match",near:["CI","Ansible"]}],
+[7,"Ansible","A to-do list run on computers that already exist",{near:["Infrastructure as code (Terraform)","GitOps (Argo CD)"]}],
+[7,"DevOps","The people who build it also run it",{near:["SRE","Platform engineering"]}],
+[7,"SRE","Treating \"it stays up\" as a feature with its own budget",{x:"site reliability engineering",near:["DevOps","Platform engineering"]}],
+[7,"Platform engineering","Paving a road so other teams don't have to ask you for directions",{near:["DevOps","SRE"]}],
+
+[8,"Metrics, logs, traces","The heart rate, the diary, and one order's full trip through the kitchen",{p:[
+  ["Metrics","The heart rate",,{near:["Golden signals"]}],
+  ["Logs","the diary",,{near:["Runbook"]}],
+  ["Traces","one order's full trip through the kitchen",,{a:["tracing"],near:["Observability"]}]]}],
+[8,"Observability","Being able to answer \"why is it doing that?\" from the outside",{near:["Golden signals","Traces"]}],
+[8,"Golden signals","How slow, how busy, how many errors, how full",{a:["four golden signals"],near:["SLI","Observability"]}],
+[8,"p99 latency","99 of every 100 requests are faster than this",{std:"Only 1 in every 100 requests is slower than this",a:["p99"],near:["Golden signals","SLO"]}],
+[8,"SLI, SLO, SLA","The measurement, the target, and the promise with a refund attached",{p:[
+  ["SLI","The measurement",,{x:"service level indicator",near:["Error budget"]}],
+  ["SLO","the target",,{x:"service level objective",near:["Error budget"]}],
+  ["SLA","the promise with a refund attached",,{x:"service level agreement",near:["Error budget"]}]]}],
+[8,"Error budget","How much failure you're allowed before you stop adding features",{near:["SLO","Alert fatigue"]}],
+[8,"Alert fatigue","The boy who cried wolf",{near:["On-call","Error budget"]}],
+[8,"On-call","Your turn to hold the phone",{near:["Runbook","Alert fatigue"]}],
+[8,"Runbook","Instructions written for you at 3 a.m.",{a:["playbook"],near:["Blameless postmortem","On-call"]}],
+[8,"MTTR","How long it usually takes you to fix things",{x:"mean time to recovery",a:["mean time to repair","mean time to resolve","mean time to restore"],near:["Error budget","p99 latency"]}],
+[8,"Blameless postmortem","What broke and how we stop it, with no finger-pointing",{a:["postmortem"],near:["Runbook","MTTR"]}],
+
+[9,"On-demand, Savings Plan, spot","A taxi, a monthly pass, and a standby seat that can be taken back",{p:[
+  ["On-demand","A taxi",,{near:["Egress"]}],
+  ["Savings Plan","a monthly pass",,{a:["reserved instance","reserved"],near:["Right-sizing"]}],
+  ["Spot","a standby seat that can be taken back",,{a:["spot instance"],near:["Right-sizing"]}]]}],
+[9,"Right-sizing","Stop renting a bus for two people",{a:["right size"],near:["Savings Plan","FinOps"]}],
+[9,"Egress","A toll on data leaving",{a:["data egress","egress fee","data transfer out"],near:["On-demand","TCO"]}],
+[9,"Tagging","Name labels, so every cost has an owner",{a:["tag"],near:["Chargeback","FinOps"]}],
+[9,"FinOps","Reading the bill",{near:["Chargeback","TCO"]}],
+[9,"Chargeback","Sending each team its own bill",{near:["Tagging","FinOps"]}],
+[9,"TCO","The whole price, including the people",{x:"total cost of ownership",near:["FinOps","Egress"]}],
+
+[10,"Landing zone","The accounts, locks and rules you set up before anyone moves in",{near:["Cutover","Hybrid cloud"]}],
+[10,"Rehost, replatform, refactor","Move the furniture as it is, swap a few pieces, or rebuild it for the new house",{p:[
+  ["Rehost","Move the furniture as it is",,{a:["lift and shift"],near:["Retain"]}],
+  ["Replatform","swap a few pieces","Move the furniture and swap a few pieces",{near:["Repurchase"]}],
+  ["Refactor","rebuild it for the new house",,{a:["rearchitect"],near:["Repurchase"]}]]}],
+[10,"Repurchase, retire, retain","Subscribe to something instead, throw it out because nobody used it, or leave it where it is",{p:[
+  ["Repurchase","Subscribe to something instead",,{near:["Replatform"]}],
+  ["Retire","throw it out because nobody used it",,{near:["Refactor"]}],
+  ["Retain","leave it where it is",,{near:["Rehost"]}]]}],
+[10,"Cutover","The day everyone switches to the new address",{near:["Landing zone","Rehost"]}],
+[10,"Hybrid cloud","Part in your own building, part rented",{a:["hybrid"],near:["Multi-cloud","Landing zone"]}],
+[10,"Multi-cloud","Two landlords and two rule books, so have a good reason",{near:["Hybrid cloud","Landing zone"]}],
+
+[11,"Could not resolve host","The contacts app has no number",{act:"`dig` the name",a:["could not resolve"],near:["Connection timed out","Connection refused"]}],
+[11,"Connection timed out","A guest list or a missing route swallowed your knock",{act:"Check the security group and route",a:["timed out","timeout","connection timeout"],near:["Connection refused","Could not resolve host"]}],
+[11,"Connection refused","The house is there, but nobody's behind that door",{act:"Check the app is running on that port",a:["refused"],near:["Connection timed out","Could not resolve host"]}],
+[11,"401 and 403","\"Who are you?\" and \"I know you, and no\"",{act:"Check the login, then the permissions",p:[
+  ["401","\"Who are you?\"",,{act:"Check the login",x:"401: Unauthorized",a:["unauthorized"],near:["429","Connection refused"]}],
+  ["403","\"I know you, and no\"",,{act:"Check the permissions",x:"403: Forbidden",a:["forbidden"],near:["429","503"]}]]}],
+[11,"429","\"Slow down\"",{act:"Retry with longer waits",x:"429: Too Many Requests",a:["too many requests"],near:["503","403"]}],
+[11,"502","The cook handed the host garbage",{act:"Look for a crash or a wrong port",x:"502: Bad Gateway",a:["bad gateway"],near:["503","504"]}],
+[11,"503","No cooks on shift",{act:"Look at health checks and capacity",x:"503: Service Unavailable",a:["service unavailable"],near:["502","504"]}],
+[11,"504","The cook took too long",{act:"Look for a slow database query",x:"504: Gateway Timeout",a:["gateway timeout"],near:["502","503"]}],
+[11,"AccessDenied despite an Allow","Some other rule says no",{act:"Check the bucket policy, SCP, boundary and KMS key",nt:1,near:["401","Connection timed out"]}],
+[11,"`Pending`","No computer has room for this Pod",{act:"Lower its request or add a node",near:["`OOMKilled`","`CrashLoopBackOff`","`ImagePullBackOff`"]}],
+[11,"`ImagePullBackOff`","It can't find the mold, or isn't allowed to take it",{act:"Check the image name and registry access",near:["`OOMKilled`","`CrashLoopBackOff`","`Pending`"]}],
+[11,"`CrashLoopBackOff`","It starts, dies and tries again",{act:"`kubectl logs <pod> --previous`",near:["`OOMKilled`","`Pending`","`ImagePullBackOff`"]}],
+[11,"`OOMKilled`","It used more memory than its limit",{act:"Raise the limit or fix the leak",x:"OOM: out of memory",a:["oom"],near:["`Pending`","`CrashLoopBackOff`","`ImagePullBackOff`"]}],
+[11,"Error acquiring the state lock","Someone else is probably running Terraform",{act:"Find out who before you force it",nt:1,near:["AccessDenied despite an Allow","429"]}],
+[11,"No space left on device","The disk is full, often with logs",{act:"`df -h`",nt:1,near:["`OOMKilled`","`Pending`"]}],
+
+[12,"\"Design an app that never goes down\"","Will you ask about downtime, data loss and budget before you draw anything?"],
+[12,"\"What happens when you type in a URL?\"","Can you follow one request through every layer?"],
+[12,"\"Tell me about your Terraform\"","Do locking, drift and module versions come up without a nudge?"],
+[12,"\"How would you cut our bill?\"","Have you done it, and what was the number? One candidate was dropped for answering with billing alerts",{std:"Have you done it, and what was the number?",n:"One candidate was dropped for answering with billing alerts."}],
+[12,"\"Kubernetes or serverless?\"","Will you take a side and defend it? Falling back on \"it depends\" reads as inexperience",{std:"Will you take a side and defend it?",n:"Falling back on \"it depends\" reads as inexperience."}],
+[12,"\"Tell me about an outage\"","Will you own a mistake, and did you stop it happening twice?"],
+[12,"\"How do you handle secrets?\"","Do you know they belong in a vault, fetched by a role, and never in Git?"],
+[12,"Something you've never heard of","Will you bluff, or say how you'd find out?"]
+];
+// Pairs whose answers overlap, so neither may be a wrong option for the other.
+const CLASH=[["Cloud computing","IaaS"],["Cloud computing","PaaS"],["Cloud computing","SaaS"],["Managed service","IaaS"],["Managed service","PaaS"],["Managed service","SaaS"],["Load balancer","ALB"],["Load balancer","NLB"],["Kubernetes","Deployment"],["Kubernetes","HPA"],["Authentication","Zero trust"],["Authentication","SSO, OIDC"],["Authorization","IAM policy"],["Authorization","Least privilege"],["Data lake","Object storage"],["Read replica","Eventual consistency"],["High availability","Active-active"],["High availability","Warm standby"],["High availability","Pilot light"],["Fault tolerance","Active-active"],["403","AccessDenied despite an Allow"],["502","Connection refused"],["503","Connection refused"]];
+</script>
+
+<script src="explanations.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),GAP=[0,1,3,7,14,30,90,180],COLS=["New","1 day","3 days","1 week","2 weeks","1 month","3 months"],SHORT=["New","1d","3d","1w","2w","1mo","3mo"];
+const WHEN={1:"tomorrow",3:"in 3 days",7:"in about a week",14:"in about 2 weeks",30:"in about a month",90:"in about 3 months",180:"in about 6 months"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const fmt=s=>s.split("`").map((x,i)=>i%2?`<code>${esc(x)}</code>`:esc(x.replace(/"([^"]*)"/g,"“$1”").replace(/'/g,"’"))).join("");
+const plain=s=>s.replace(/`/g,"");
+const cap=s=>s.replace(/^("?)([a-z])/,(m,q,c)=>q+c.toUpperCase());
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const norm=s=>s.toLowerCase().replace(/^\s*(the|an?)\s+/,"").replace(/[^a-z0-9]/g,"");
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+
+// ---------- cards ----------
+const CARDS=[],BY={},ROWS=[],NAME={},WORDS=new Map;
+function card(s,k,t,m,f,o,row,i){
+  const full=t+(o.tag?` (${o.tag})`:""),id=(k==="std"?"":k+"-")+slug(full);
+  if(BY[id])return id;
+  const b=plain(t),ok=new Set([b,b.replace(/\s*\([^)]*\)/g,""),...(/\(.*`/.test(t)?[]:[...b.matchAll(/\(([^)]*)\)/g)].flatMap(x=>x[1].split(","))),...(o.a||[]),...(o.x&&!/[:,]/.test(o.x)?[o.x]:[])].map(norm).filter(Boolean));
+  const c=BY[id]={id,s,k,t:full,m,f,o,row,i,ok,sib:[],near:[],clash:new Set,type:(k==="std"||k==="err")&&!o.nt};
+  CARDS.push(c);NAME[k+":"+full]=id;return id;
+}
+for(const [s,t,m,o={}] of DATA){
+  const row=ROWS.push({s,t,m,q:o.q,solo:o.solo,act:o.act,ids:[]})-1,parts=o.p||[[t,null,o.std||m,o]],kinds=s===11?["err","fix"]:s===12?["int"]:["std"];
+  for(const k of kinds){
+    const ids=parts.map(([pt,f,alone,po={}],i)=>card(s,k,pt,k==="fix"?po.act:cap(alone||f),f,po,row,i));
+    ids.forEach(id=>BY[id].sib.push(...ids.filter(x=>x!==id)));ROWS[row].ids.push(...ids);
+  }
+}
+for(const c of CARDS){
+  c.near=(c.o.near||[]).map(n=>NAME[c.k+":"+n]||NAME["std:"+n]);
+  if(c.type)for(const w of c.ok)if(!WORDS.has(w))WORDS.set(w,c.id);
+}
+for(const [a,b] of CLASH)for(const k of ["std","err","fix"]){const x=BY[NAME[k+":"+a]],y=BY[NAME[k+":"+b]];if(x&&y){x.clash.add(y.id);y.clash.add(x.id)}}
+const N=CARDS.length;
+const why=id=>(typeof WHY==="undefined"?{}:WHY)[id]||""; // the technical version, from explanations.js
+const tec=id=>APP.hl?APP.hl(id,fmt(why(id))):fmt(why(id)); // with your highlights on it
+function more(ids){
+  const label=c=>c.k==="fix"?"First move"+(ids.length>2?` for ${fmt(c.t)}`:""):`<span class="term">${fmt(c.t)}</span>`;
+  ids=ids.filter(why);return ids.length?`<details class="more"><summary>Technical version</summary>${ids.map(i=>`<p>${ids.length>1?`<b>${label(BY[i])}</b><br>`:""}${tec(i)}</p>`).join("")}</details>`:"";
+}
+
+// ---------- progress ----------
+// c: card id -> [step, day it's due, times missed, when last answered]; d: day -> [answers, right, terms met]
+// n: new terms a day, nt: when that was set, z: when progress was last erased
+const KEY="cloud-terms-drill";
+let S={c:{},d:{},n:15,nt:0,z:0};
+const day=()=>{const n=new Date(Date.now()-4*36e5);return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5}; // a day starts at 4 a.m.
+const dateOf=d=>new Date(d*864e5).toLocaleDateString(undefined,{month:"long",day:"numeric",timeZone:"UTC"});
+const rec=id=>S.c[id]||[0,0,0,0];
+const dirty=new Set;let meta=false,ref=null,sure=false,exists=false,busy=false,timer=0,fails=0;
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function put(id,step,due,miss){S.c[id]=[step,due,miss,Date.now()];dirty.add(id)}
+function save(now){keep();if(!ref)return;clearTimeout(timer);timer=setTimeout(flush,now?0:1500)}
+function merge(r){
+  if(!r||typeof r!=="object")return;
+  if((r.z||0)>S.z)S={c:{},d:{},n:S.n,nt:S.nt,z:r.z};
+  const rc=r.c||{};
+  for(const id in rc){const v=rc[id],l=S.c[id];if(!Array.isArray(v)||v[3]<S.z)continue;if(!l||v[3]>l[3])S.c[id]=v.map(Number);else if(v[3]<l[3])dirty.add(id)}
+  for(const id in S.c)if(!rc[id])dirty.add(id);
+  for(const d in r.d||{})S.d[d]=(S.d[d]||[0,0,0]).map((n,i)=>Math.max(n,+r.d[d][i]||0));
+  if((r.nt||0)>S.nt){S.n=+r.n||15;S.nt=r.nt}else if(S.nt>(r.nt||0))meta=true;
+  keep();
+}
+async function flush(){
+  clearTimeout(timer);
+  if(!ref||!sure||busy||!(dirty.size||meta))return;
+  busy=true;const ids=[...dirty],m=meta,t=day();dirty.clear();meta=false;
+  try{
+    if(exists)await ref.update({c:Object.fromEntries(ids.filter(i=>S.c[i]).map(i=>[i,S.c[i]])),d:{[t]:S.d[t]||[0,0,0]},n:S.n,nt:S.nt,z:S.z});
+    else{await ref.set(JSON.parse(JSON.stringify(S)));exists=true}
+    fails=0;said("ok");
+  }catch(e){
+    ids.forEach(i=>dirty.add(i));meta=m;fails++;
+    if(fails<6)timer=setTimeout(flush,1500*fails+Math.random()*1000);else said("bad");
+  }
+  busy=false;if(!fails&&(dirty.size||meta))save();
+}
+const SAID={wait:"Loading your saved progress.",slow:"Your saved progress is taking a while to load. Anything you answer now will still count.",ok:"Progress is saved to your account, so you can switch between phone and computer.",local:"Progress is saved in this browser only.",bad:"Saving to your account isn’t working right now. Progress is kept in this browser."};
+function said(k){$("save").textContent=SAID[k]}
+async function connect(){
+  said(window.claude?.use?"wait":"local");
+  let slow=0;
+  try{
+    if(!window.claude?.use)return;
+    slow=setTimeout(()=>said("slow"),10000);
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]),id=db&&user&&await user.id();
+    if(!id){clearTimeout(slow);return said("local")}
+    ref=db.doc(`data/users/${id}/progress`);APP.online?.(db,id);
+    ref.onSnapshot(s=>{
+      if(s.exists)merge(s.data());
+      if(!s.metadata.fromCache){clearTimeout(slow);sure=true;exists=s.exists;said("ok");if(dirty.size||meta)save()}
+      if(!$("home").hidden)home();
+    },()=>{clearTimeout(slow);ref=null;said("local")});
+  }catch{clearTimeout(slow);ref=null;said("local")}
+}
+
+// ---------- today's plan ----------
+const HEAVY=60; // with this many reviews waiting, new terms pause
+function plan(extra){
+  const t=day(),due=[],fresh=[];
+  for(const c of CARDS){const r=rec(c.id);if(!r[0])fresh.push(c);else if(r[1]<=t)due.push(c)}
+  const up=APP.first?.();if(up?.size)fresh.sort((a,b)=>up.has(b.id)-up.has(a.id)); // terms the games asked for come first
+  const room=extra||(due.length>=HEAVY?0:Math.max(0,S.n-(S.d[t]||[0,0,0])[2]));
+  return{due,fresh:fresh.slice(0,room),left:fresh.length,paused:!extra&&due.length>=HEAVY&&fresh.length>0};
+}
+function streak(){let t=day(),n=0;if(!(S.d[t]||[0])[0])t--;while((S.d[t]||[0])[0]){n++;t--}return n}
+
+// ---------- the main page: four places ----------
+const PLACES={today:["Today",".XXX. XXXXX XXXXX"],study:["Study","XXXXX ..... XXXXX ..... XXX.."],arcade:["Play","XX... XXXX. XXXXX XXXX. XX..."],progress:["Progress","....X ...XX ..XXX .XXXX XXXXX"]};
+const glyph=t=>{const r=t.split(" "),y=(5-r.length)*2+2;return`<svg viewBox="0 0 20 20" aria-hidden="true">${r.map((l,j)=>[...l].map((c,i)=>c==="X"?`<circle cx="${i*4+2}" cy="${j*4+y}" r="1.75"/>`:"").join("")).join("")}</svg>`};
+let place="today",homeY=0;
+for(const n of document.querySelectorAll(".tabs,.tabbar"))n.innerHTML=Object.entries(PLACES).map(([k,[t,g]])=>`<button data-tab="${k}">${glyph(g)}${t}</button>`).join("")+(n.className==="tabs"?"<i></i>":"");
+function under(){const n=document.querySelector(".tabs"),b=n.querySelector("[aria-current]"),i=n.lastChild;if(b?.offsetWidth){i.style.left=b.offsetLeft+14+"px";i.style.width=b.offsetWidth-28+"px"}}
+function go(k){
+  place=k;for(const i in PLACES)$(i).hidden=i!==k;for(const b of document.querySelectorAll("[data-tab]"))b.dataset.tab===k?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");under();
+}
+document.addEventListener("click",e=>{
+  const k=e.target.closest("[data-tab]")?.dataset.tab;if(!k)return;
+  if(k===place)return scrollTo({top:0,behavior:calm()?"auto":"smooth"});go(k);scrollTo(0,0);APP.tiles?.();if(!calm())$(k).animate([{opacity:0},{opacity:1}],{duration:170});
+});
+new ResizeObserver(under).observe(document.querySelector(".tabs"));
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+let from=null;addEventListener("click",e=>{const b=!$("home").hidden&&e.target.closest?.("button");from=b?{r:(b.closest(".now,.tile")||b).getBoundingClientRect(),t:performance.now()}:null},true);
+function view(v){
+  const left=!$("home").hidden&&v!=="home",back=$("home").hidden&&v==="home";if(left)homeY=scrollY;for(const i of ["home","play","end","game"])$(i).hidden=i!==v;if(v!=="home")scrollTo(0,0);
+  if(calm())return;if(back)$(place).animate([{opacity:0},{opacity:1}],{duration:170});
+  if(left&&from&&performance.now()-from.t<400){const r=from.r,px=n=>`calc(100% - ${n.toFixed(1)}px)`;$(v).animate([{clipPath:`inset(${Math.max(0,r.top)}px ${px(r.right)} ${px(r.bottom)} ${r.left}px round 10px)`},{clipPath:`inset(0 0 ${px(innerHeight)} 0 round 0)`}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"})}
+  from=null;
+}
+function home(k){ // back to where you were, or to one of the four
+  const from=$("home").hidden;view("home");if(k){go(k);homeY=0}else under();
+  const p=plan(),t=day(),today=new Set(p.fresh.map(c=>c.id)),col=COLS.map(()=>[]);
+  $("sMet").innerHTML=`${CARDS.filter(c=>rec(c.id)[0]).length}<small>of ${N}</small>`;$("sLock").textContent=CARDS.filter(c=>rec(c.id)[0]>5).length;$("sRow").textContent=streak();$("hRow").hidden=streak()<2;$("hRow").textContent=streak()+" days in a row";
+  for(const c of CARDS){const r=rec(c.id),k=Math.min(r[0],6);col[k].push([(k?r[1]<=t:today.has(c.id))?1:0,c])}
+  $("piles").parentNode.style.setProperty("--new",(1.7+2.9*col[0].length/N).toFixed(2)+"fr");
+  $("piles").innerHTML=col.map((a,k)=>`<div class="pile" data-k="${k}">${a.sort((x,y)=>x[0]-y[0]).map(([d,c])=>`<i class="${d?"due":k?"":"new"}" data-id="${c.id}" title="${esc(plain(c.t))}"></i>`).join("")}</div>`).join("");
+  $("piles").setAttribute("aria-label","Terms by wait before the next check: "+col.map((a,k)=>`${COLS[k]}, ${a.length}`).join("; "));
+  $("labs").innerHTML=col.map((a,k)=>`<div><b>${a.length}</b><span class="lg">${COLS[k]}</span><span class="sm">${SHORT[k]}</span></div>`).join("");
+  APP.tiles?.();$("npd").value=S.n;$("setSnd").textContent=APP.muted?.()?"Turn on":"Turn off";
+  $("pace").textContent=p.left?`At this pace you’ll have met every term by ${dateOf(t+Math.ceil(Math.max(0,p.left-p.fresh.length)/S.n))}.`:"You’ve met every term.";
+  if(from||k)scrollTo(0,homeY);
+}
+// ---------- a session ----------
+// Q.q holds what's still to ask: {id, ph: 1 or 2 for a new term, again: missed earlier this session, type}
+let Q=null,cur=null,last=null;
+const HEAD={std:["The complex front","The simple backend"],err:["What the screen says","What it means"],fix:["What the screen says","First move"],int:["What they ask","What they’re really asking"]};
+const ASK={
+  mean:{std:"What’s the simple backend?",err:"What does it mean?",fix:"What’s your first move?",int:"What are they really asking?"},
+  say:{std:"Say the simple backend out loud, in your own words. Then check.",err:"Say what it means out loud. Then check.",fix:"Say your first move out loud. Then check.",int:"Say what they’re really asking, out loud. Then check."}};
+function kind(c,step,ph){ // questions get harder as the wait gets longer
+  if(c.k==="fix"||c.k==="int")return ph===2||step===3||step===5||step>6?"say":"mean";
+  const k=step?["","term","type","say","type","say","type","say"][step]:ph===2?"term":"mean";
+  return k==="type"&&!c.type?"term":k;
+}
+function begin(extra){
+  const p=plan(extra),due=shuffle(p.due),fresh=[...p.fresh].sort((a,b)=>a.i-b.i),q=[];let j=0;
+  fresh.forEach((c,i)=>{const e=Math.round((i+1)*due.length/fresh.length);while(j<e)q.push({id:due[j++].id});q.push({id:c.id,ph:1})});
+  while(j<due.length)q.push({id:due[j++].id});
+  if(q.length)run({mode:"drill",q});
+}
+function test(s,name,ids){ // a topic, everything (-1), or a list of your own (-2) with its name
+  const pool=shuffle(ids?ids.map(i=>BY[i]).filter(Boolean):s<0?CARDS:CARDS.filter(c=>c.s===s)).slice(0,s===-1?40:20);
+  run({mode:"test",s,name,ids,q:pool.map(c=>({id:c.id,type:c.k==="fix"||c.k==="int"?"mean":shuffle(c.type?["mean","term","type"]:["mean","term"])[0]}))});
+}
+function run(q){Q={done:0,tries:0,first:0,up:0,miss:[],by:{},...q};last=null;ask()}
+function options(c,label){
+  const no=new Set([c.id,...c.clash]),seen=new Set([label(c)]),out=[];
+  const add=ids=>{for(const id of ids){const x=BY[id];if(out.length>2||!x||no.has(id)||x.k!==c.k||seen.has(label(x)))continue;no.add(id);seen.add(label(x));out.push(x)}};
+  add(shuffle(c.sib));add(shuffle(c.near).slice(0,2));add(shuffle(CARDS.filter(x=>x.s===c.s&&!c.sib.includes(x.id)).map(x=>x.id)));
+  return shuffle([c,...out]);
+}
+function hint(c){ // the meaning as a prompt: the whole table row with one part marked, or the words alone
+  const r=ROWS[c.row];if(c.f==null||r.solo)return[fmt(c.m),""];
+  const s=r.q||r.m,i=s.toLowerCase().indexOf(c.f.toLowerCase());
+  return[fmt(s.slice(0,i))+"<mark>"+fmt(s.slice(i,i+c.f.length))+"</mark>"+fmt(s.slice(i+c.f.length)),"part"];
+}
+function ask(){
+  if(!Q.q.length)return finish();
+  view("play");snd();
+  const it=Q.q[0],c=BY[it.id],type=it.type||kind(c,rec(c.id)[0],it.ph),term=type==="mean"||type==="say";
+  cur={it,c,type,done:false};
+  const left=Q.q.reduce((n,x)=>n+(x.ph===1?2:1),0),pc=Math.round(Q.done/(Q.done+left)*100);
+  $("prog").firstChild.style.left=pc+"%";$("prog").setAttribute("aria-valuenow",pc);$("left").textContent=left+" left";$("undo").style.visibility=last?"":"hidden";
+  $("side").textContent=HEAD[c.k][term?0:1];$("ask0").textContent=SECT[c.s];
+  const h=term?[fmt(c.t),""]:hint(c);
+  $("prompt").className=(term&&c.k!=="int"?"term ":"mean ")+h[1];$("prompt").innerHTML=h[0];
+  $("ask").innerHTML=fmt(term?ASK[type][c.k]:type==="type"?(h[1]?"Type the name of the underlined one.":"Type its name."):c.k==="err"?"What does the screen say?":h[1]?"What’s the underlined one called?":"What’s it called?");
+  $("after").hidden=true;$("after").innerHTML="";if(Q.done&&!calm())for(const i of ["prompt","answers"])$(i).animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:190,easing:"ease-out"});
+  if(type==="mean"||type==="term"){
+    cur.opts=options(c,type==="mean"?x=>x.m:x=>x.t);
+    $("answers").innerHTML=`<div class="opts">${cur.opts.map((x,i)=>`<button data-i="${i}"><small>${i+1}</small><span class="${type==="term"?"term":""}">${fmt(type==="mean"?x.m:x.t)}</span><small></small></button>`).join("")}</div><div class="row"><button class="quiet" id="dunno">I don’t know</button></div>`;
+  }else if(type==="type"){
+    $("answers").innerHTML=`<form id="tf"><input id="typed" aria-label="Type the term" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button>Check</button></form><div class="row"><button class="quiet" id="dunno">I don’t know</button></div>`;
+    $("typed").focus({preventScroll:true});
+  }else{
+    $("answers").innerHTML=`<div class="row"><button id="flip" class="hot">Show the answer</button></div>`;$("flip").focus({preventScroll:true});
+  }
+}
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(p[j]+1,n[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=n}return p[b.length]}
+function check(c,text){ // true, false, or the id of the other term they typed
+  const v=norm(text),has=w=>c.ok.has(w);
+  if(has(v)||has(v.replace(/s$/,""))||has(v+"s"))return true;
+  const o=WORDS.get(v)||WORDS.get(v.replace(/s$/,""));if(o&&o!==c.id)return o;
+  for(const w of c.ok)if(lev(v,w)<=(w.length<5?0:w.length<9?1:2))return true;
+  return false;
+}
+function back(it,n){Q.q.splice(Math.min(n,Q.q.length),0,it)}
+function grade(it,ok,type){ // moves the card and returns the line that says when it's back
+  const r=rec(it.id),t=day(),d=S.d[t]||(S.d[t]=[0,0,0]);let s=r[0],line="";
+  d[0]++;if(ok)d[1]++;meta=true;Q.q.shift();Q.done++;
+  if(!it.again&&it.ph!==1){Q.tries++;const b=Q.by[BY[it.id].s]||(Q.by[BY[it.id].s]=[0,0]);b[1]++;if(ok){Q.first++;b[0]++}else Q.miss.push(it.id)}
+  if(Q.mode==="test"){if(!ok&&s){put(it.id,1,t+1,r[2]+1);line="It’s back in your drill tomorrow."}}
+  else if(!s){
+    if(!ok){back({...it,again:1},4);line="You’ll see it again in a few questions."}
+    else if(it.ph===1){back({id:it.id,ph:2},6);line="You’ll get it once more in a few questions."}
+    else{put(it.id,1,t+1,r[2]);d[2]++;Q.up++;line="Next check: tomorrow."}
+  }else if(it.again){if(ok)line="Next check: tomorrow.";else{back(it,4);line="You’ll see it again in a few questions."}}
+  else if(ok){
+    const gone=t-(r[1]-GAP[s]);s++;while(s<7&&GAP[s]<=gone)s++;s=Math.min(s,7); // a long absence that you survived counts
+    const g=GAP[s],w=g<7?0:Math.round(g*.1*(Math.random()*2-1));put(it.id,s,t+g+w,r[2]);Q.up++;line=`Next check: ${WHEN[g]}.`;
+  }else{put(it.id,1,t+1,r[2]+1);back({id:it.id,again:1,type},4);line="You’ll see it again in a few questions, and tomorrow."}
+  save();return line;
+}
+function settle(ok,other,typed){
+  const {it,c,type}=cur,t=day();
+  last={id:c.id,r:[...rec(c.id)],d:[...(S.d[t]||[0,0,0])],t,Q:JSON.stringify(Q)};
+  cur.done=true;Q.run=ok?(Q.run||0)+1:0;reveal(ok,grade(it,ok,type),other,typed);
+  if(ok){const b=$("answers").querySelector(".opts .ok");APP.joy?.(b||$("after").querySelector("h2"),Q.run,{ink:!!b})}else APP.sfx?.("bad");
+}
+function rewind(){S.c[last.id]=[last.r[0],last.r[1],last.r[2],Date.now()];dirty.add(last.id);S.d[last.t]=last.d;Q=JSON.parse(last.Q)}
+function reveal(ok,line,other,typed,head){
+  const {c,type}=cur,r=ROWS[c.row],o=other&&BY[other];
+  for(const b of $("answers").querySelectorAll(".opts button")){const x=cur.opts[b.dataset.i];b.disabled=true;if(x===c){b.classList.add("ok");b.lastChild.textContent="Correct"}else if(x===o){b.classList.add("no");b.lastChild.textContent="Your pick"}else b.classList.add("gone")}
+  for(const e of $("answers").querySelectorAll("form,.row"))e.hidden=true;
+  let mix="";
+  if(!ok&&o)mix=type==="mean"?`You picked the answer for <span class="term">${fmt(o.t)}</span>.`:`You ${typed?"typed":"picked"} <span class="term">${fmt(o.t)}</span>, which is: ${fmt(o.m)}`;
+  else if(typed)mix=ok?(norm(typed)===norm(plain(c.t))?"":`You typed “${esc(typed)}”.`):`You typed “${esc(typed)}”.`;
+  const i=c.f==null||c.k==="fix"?-1:r.m.toLowerCase().indexOf(c.f.toLowerCase()),m=i<0?fmt(r.m):fmt(r.m.slice(0,i))+"<mark>"+fmt(r.m.slice(i,i+c.f.length))+"</mark>"+fmt(r.m.slice(i+c.f.length));
+  const x=c.o.x?(/:/.test(c.o.x)?c.o.x.replace(":"," is short for").replace(/^(\d+) is short for/,"$1 is also called"):"Short for "+c.o.x)+".":"";
+  const act=c.k==="err"||c.k==="fix"?c.o.act:null,plus=[act&&"First move: "+fmt(cap(act)),x&&fmt(x),c.o.n&&fmt(c.o.n)].filter(Boolean); // the pair is already on screen above, unless it was typed or part of a longer row
+  $("after").innerHTML=`<h2 tabindex="-1">${head||(ok===null?"Did you get the idea?":ok?"Right":other||typed?"Not this time":"Here it is")}</h2>${mix?`<p>${mix}</p>`:""}
+    ${(type==="mean"||type==="term")&&r.ids.length<2?plus.map(e=>`<p class="plus">${e}</p>`).join(""):`<div class="pair"><span class="term">${fmt(r.ids.length>1&&c.k!=="fix"&&c.f!=null?c.t:r.t)}</span><span>${m}</span>${plus.map(e=>`<em>${e}</em>`).join("")}</div>`}
+    ${why(c.id)?`<div class="tech"><b>Technical version</b><p>${tec(c.id)}</p></div>`:""}
+    ${line?`<p>${line}</p>`:""}
+    <div class="acts">${ok===null?`<button id="missed">Missed it</button><button id="got" class="hot">Got it</button>`:`${ok&&(type==="mean"||type==="term")?`<button id="flipit">I guessed</button>`:""}${!ok&&type==="type"&&typed?`<button id="flipit">I was right</button>`:""}<button id="next" class="hot">Next</button>`}</div>`;
+  $("after").hidden=false;
+  ($("next")||$("got")).focus({preventScroll:true});
+  // On a small screen the other answers fold away, once the right one has had its moment.
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,show=()=>$("after").scrollIntoView({block:"nearest",behavior:calm?"auto":"smooth"}),gone=[...$("answers").querySelectorAll(".gone")];
+  if(!gone.length||!matchMedia("(max-width:700px),(max-height:900px)").matches)return show();
+  const fold=()=>{gone.forEach(b=>{if(calm){b.style.display="none";return}b.animate([{height:b.offsetHeight+"px",opacity:.4},{height:0,minHeight:0,paddingBlock:0,marginTop:"-8px",opacity:0}],{duration:200,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>{b.style.display="none"}});setTimeout(()=>{if(cur.done&&gone[0].isConnected)show()},calm?0:220)};
+  ok&&!calm?setTimeout(()=>{if(gone[0].isConnected)fold()},400):fold();
+}
+function finish(){
+  flush();view("end");
+  const p=plan(),t=day(),pct=Q.tries?Q.first:0,drill=Q.mode==="drill";
+  if(Q.first)APP.joy?.($("eScore"),1,{ink:false,label:false,wave:true});
+  $("eHead").textContent=drill?"Drill done":"Quiz finished: "+(Q.name||(Q.s<0?"everything":SECT[Q.s])).replace(/^./,c=>c.toLowerCase());
+  $("eScore").innerHTML=`${pct}<small> of ${Q.tries}</small>`;
+  const tomorrow=CARDS.filter(c=>rec(c.id)[0]&&rec(c.id)[1]<=t+1).length;
+  $("eSub").textContent=(drill?`Right first time. ${Q.up===1?"1 term":Q.up+" terms"} moved to a longer wait. Tomorrow you’ll have ${plural(tomorrow,"term")} to review.`:"Right first time."+(Q.miss.some(i=>rec(i)[0])?" The ones you missed are back in your drill tomorrow.":""));
+  const extra=drill?Math.min(10,p.left):1;$("eMore").hidden=!extra;$("eMore").textContent=drill?`Meet ${extra} more`:"Quiz me again";const next=drill&&APP.next?.($("ePlan"));$("ePlan").hidden=!next;$("eHome").className=next?"":"hot";if(drill&&!next)$("eHead").textContent="Done for today";
+  const by=!drill&&Q.s===-1?`<h2>By topic</h2>`+SECT.map((n,s)=>Q.by[s]?`<div class="by"><span>${n}</span><span class="meter"><i style="width:${Q.by[s][0]/Q.by[s][1]*100}%"></i></span><span>${Q.by[s][0]} of ${Q.by[s][1]}</span></div>`:"").join(""):"";
+  const miss=[...new Set(Q.miss)].map(i=>BY[i]);
+  $("eBody").innerHTML=by+(miss.length?`<h2>Worth another look</h2>`+miss.map(c=>`<div class="tr"><span class="term">${fmt(c.t)}</span><span>${c.k==="fix"?"First move: ":""}${fmt(c.m)}</span>${more([c.id])}</div>`).join(""):"");
+}
+
+// ---------- controls ----------
+$("answers").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||cur.done)return;
+  if(b.dataset.i){const x=cur.opts[b.dataset.i];settle(x===cur.c,x.id)}
+  else if(b.id==="dunno")settle(false);
+  else if(b.id==="flip"){cur.shown=true;reveal(null,"Your own words are fine, as long as the idea is the same.")}
+});
+$("answers").addEventListener("submit",e=>{e.preventDefault();const v=$("typed").value.trim();if(cur.done||!norm(v))return;const r=check(cur.c,v);settle(r===true,typeof r==="string"?r:null,v)});
+$("after").addEventListener("click",e=>{
+  const id=e.target.id;
+  if(id==="next")ask();
+  else if(id==="got"||id==="missed"){if(cur.done)return;const {it,c,type}=cur,t=day();last={id:c.id,r:[...rec(c.id)],d:[...(S.d[t]||[0,0,0])],t,Q:JSON.stringify(Q)};cur.done=true;Q.run=id==="got"?(Q.run||0)+1:0;grade(it,id==="got",type);if(id==="got")APP.joy?.($("got"),Q.run,{ink:false});ask()}
+  else if(id==="flipit"){const ok=cur.type==="type";rewind();const it=Q.q[0];cur.it=it;reveal(ok,grade(it,ok,cur.type),null,null,ok?"Right":"Counted as a guess")}
+});
+$("undo").addEventListener("click",()=>{if(!last)return;rewind();last=null;save();ask()});
+$("stop").addEventListener("click",()=>{flush();home()});
+$("setSnd").addEventListener("click",()=>{APP.mute(!APP.muted());$("setSnd").textContent=APP.muted()?"Turn on":"Turn off";APP.sfx("good")});
+$("again").addEventListener("click",()=>INTRO.play());
+const snd=()=>{const on=!APP.muted?.();$("snd").setAttribute("aria-pressed",on);$("snd").setAttribute("aria-label",on?"Sound is on":"Sound is off")};
+$("snd").addEventListener("click",()=>{APP.mute?.(!APP.muted());snd();APP.sfx?.("good")});
+$("eHome").addEventListener("click",()=>home(Q.mode==="drill"?"today":""));
+$("eMore").addEventListener("click",()=>Q.mode==="drill"?begin(10):test(Q.s,Q.name,Q.ids));
+$("npd").addEventListener("change",()=>{S.n=+$("npd").value;S.nt=Date.now();meta=true;save();home()});
+$("wipe").addEventListener("click",()=>{const on=$("wipeYes").hidden;$("wipeYes").hidden=!on;$("wipe").textContent=on?"Keep it":"Start over"});
+$("wipeYes").addEventListener("click",async()=>{
+  S={c:{},d:{},n:S.n,nt:S.nt,z:Date.now()};dirty.clear();meta=true;keep();APP.wipe?.();$("wipeYes").hidden=true;$("wipe").textContent="Start over";home("today");
+  if(ref&&sure)try{await ref.set(JSON.parse(JSON.stringify(S)));meta=false;exists=true}catch{save()}
+});
+document.addEventListener("keydown",e=>{
+  if($("play").hidden||e.metaKey||e.ctrlKey||e.altKey||e.target.matches("input"))return;
+  const n=+e.key;if(!n)return;
+  const b=cur.done?null:cur.shown?[$("missed"),$("got")][n-1]:$("answers").querySelectorAll(".opts button")[n-1];if(b){e.preventDefault();b.click()}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();APP.flush?.()}else if(!$("home").hidden)home()});
+
+// ---------- start ----------
+function boot(d){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.c)S={...S,...s}}catch{}
+  const q=d&&d.Q;if(d?.at&&PLACES[d.at])go(d.at);else go("today");if(q&&q.q&&(q.q=q.q.filter(x=>BY[x.id])).length){Q=q;ask()}else{home();if(d&&d.game)APP.resume?.(d.game)}
+  d&&(d.seen||d.Q||d.game)?INTRO.finish():INTRO.play(); // it plays when you open the page, not when the page updates itself
+  connect();
+}
+window.APP={$,esc,fmt,plain,cap,shuffle,plural,CARDS,BY,ROWS,SECT,HEAD,more,why,rec,plan,day,dateOf,streak,view,home,test,options,check,answered:()=>S.d[day()]||[0,0,0],perDay:()=>S.n,drill(){const p=plan();begin(p.due.length+p.fresh.length?0:10)},get place(){return place},start(){
+  const hot=window.claude?.hot;
+  hot?.snapshot?.(()=>({Q:$("play").hidden?null:Q,game:$("game").hidden?null:APP.snap?.(),at:place,seen:1}));
+  if(hot?.ready)hot.ready(boot);else boot(hot?.data||{});
+}};
+window.__drill={CARDS,BY,ROWS,options,check,hint,kind,get S(){return S},get Q(){return Q},get cur(){return cur}}; // handy when checking the page
+}
+</script>
+<script src="intro.js"></script>
+<script src="joy.js"></script>
+<script src="play.js"></script>
+<script src="drive.js"></script>
+<script src="oncall.js"></script>
+<script src="boss.js"></script>
+<script src="sort.js"></script>
+<script src="match.js"></script>
+<script src="spot.js"></script>
+<script src="lessons.js"></script>
+<script src="teach.js"></script>
+<script src="reel.js"></script>
+<script src="tok.js"></script>
+<script src="talk.js"></script>
+<script src="cloud.js"></script>
+<script src="coach.js"></script>
+<script src="board.js"></script>
+<script src="study.js"></script>
+<script src="desktop.js"></script>
+<script>APP.start()</script>
+</body>
+</html>
