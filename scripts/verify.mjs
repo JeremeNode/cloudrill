@@ -331,45 +331,45 @@ section("scheduling", () => {
   const KEY = "cloud-terms-drill";
   const card = app.run("APP.CARDS[0].id");
   const today = app.run("APP.day()");
+  // One learner, given a new history for each case: a whole boot per case doubles the memory used.
+  const learner = boot({ [KEY]: { c: {}, d: {}, n: 0 } });
   const start = (cards, n = 0) => {
-    const learner = boot({ [KEY]: { c: cards, d: {}, n } });
-    learner.run("APP.drill()");
+    learner.run(`Object.assign(window.__drill.S,${JSON.stringify({ c: cards, d: {}, n })});APP.drill()`);
     return learner;
   };
-  const saved = learner => JSON.parse(learner.entries()[KEY]);
-  const record = learner => (saved(learner).c[card] ?? []).slice(0, 3);
+  const saved = () => JSON.parse(learner.entries()[KEY]);
+  const record = () => (saved().c[card] ?? []).slice(0, 3);
   const same = (actual, expected, what) =>
     ok(JSON.stringify(actual) === JSON.stringify(expected), `${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 
   for (let step = 1; step <= 7; step++) {
-    const learner = start({ [card]: [step, today, 0, 1] });
-    answer(learner, true);
-    const [next, due, missed] = record(learner);
+    answer(start({ [card]: [step, today, 0, 1] }), true);
+    const [next, due, missed] = record();
     const to = Math.min(step + 1, 7), gap = GAP[to], fuzz = gap < 7 ? 0 : Math.round(gap * 0.1);
     ok(next === to && missed === 0, `right answer at step ${step} should reach step ${to}, got step ${next}`);
     ok(Math.abs(due - today - gap) <= fuzz, `step ${to} should come back in ${gap} days, got ${due - today}`);
   }
 
-  const missed = start({ [card]: [4, today, 2, 1] });
-  answer(missed, false);
-  same(record(missed), [1, today + 1, 3], "a wrong answer drops to step 1, due tomorrow, one more miss");
-  answer(missed, true);
-  same(record(missed), [1, today + 1, 3], "getting it right again the same day does not move it up");
-  same(saved(missed).d[today], [2, 1, 0], "the day counts both answers");
+  start({ [card]: [4, today, 2, 1] });
+  answer(learner, false);
+  same(record(), [1, today + 1, 3], "a wrong answer drops to step 1, due tomorrow, one more miss");
+  answer(learner, true);
+  same(record(), [1, today + 1, 3], "getting it right again the same day does not move it up");
+  same(saved().d[today], [2, 1, 0], "the day counts both answers");
 
-  const undone = start({ [card]: [4, today, 2, 1] });
-  answer(undone, false);
-  undone.fire("undo", "click");
-  same(record(undone), [4, today, 2], "undo restores the card");
+  start({ [card]: [4, today, 2, 1] });
+  answer(learner, false);
+  learner.fire("undo", "click");
+  same(record(), [4, today, 2], "undo restores the card");
 
-  const fresh = start({}, 1);
-  const first = fresh.run("window.__drill.cur.c.id");
-  answer(fresh, true);
-  ok(!saved(fresh).c[first], "a new term must be answered twice before it is scheduled");
-  ok(fresh.run("window.__drill.cur.c.id") === first, "a new term comes back in the same session");
-  answer(fresh, true);
-  same((saved(fresh).c[first] ?? []).slice(0, 3), [1, today + 1, 0], "a new term is due tomorrow");
-  same(saved(fresh).d[today], [2, 2, 1], "the day counts one new term met");
+  start({}, 1);
+  const first = learner.run("window.__drill.cur.c.id");
+  answer(learner, true);
+  ok(!saved().c[first], "a new term must be answered twice before it is scheduled");
+  ok(learner.run("window.__drill.cur.c.id") === first, "a new term comes back in the same session");
+  answer(learner, true);
+  same((saved().c[first] ?? []).slice(0, 3), [1, today + 1, 0], "a new term is due tomorrow");
+  same(saved().d[today], [2, 2, 1], "the day counts one new term met");
 
   const streak = boot({ [KEY]: { c: {}, d: { [today - 2]: [1, 1, 0], [today - 1]: [1, 1, 0], [today]: [1, 1, 0] }, n: 15 } });
   ok(streak.run("APP.streak()") === 3, "three days in a row is a streak of 3");
