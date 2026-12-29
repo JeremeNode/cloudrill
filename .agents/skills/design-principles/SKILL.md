@@ -10,7 +10,8 @@ description: Tradeoffs and hard invariants for changing cloudrill. Read before e
 Breaking one needs the owner's explicit yes.
 
 - **Zero build.** Plain HTML, CSS and JavaScript. The file you edit is the file that
-  ships. No framework, bundler, package or third-party script.
+  ships. No framework, bundler, package or third-party script. Repo scripts use Node
+  built-ins; only the browser smoke test uses Playwright, installed outside the repo.
 - **Progress lives in the browser.** `localStorage`, with no account, backend or
   tracking. The `window.claude` branches belong to the owner's Claude-hosted version:
   keep them optional, and keep the public site complete without them.
@@ -20,6 +21,8 @@ Breaking one needs the owner's explicit yes.
   sentences. Extend what is there; don't restyle it.
 - **Content is accurate.** An analogy may simplify but never mislead. Prices, limits and
   dates go stale, so check them. If unsure, leave it out.
+- **`main` stays linear and green.** Changes land through `scripts/merge-queue.mjs`, one
+  writer at a time, with no merge commits.
 
 ## Tradeoffs
 
