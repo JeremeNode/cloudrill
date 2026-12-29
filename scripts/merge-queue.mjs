@@ -90,7 +90,8 @@ function mergeQueue({ repo, remote, branch, refs, gates, dryRun = false, log = c
 
     const queue = refs.map(ref => {
       const sha = git(repo, "rev-parse", "--verify", `${ref}^{commit}`);
-      const files = git(repo, "diff", "--name-only", "--no-renames", `${tip}...${sha}`).split("\n").filter(Boolean);
+      // -z: git would otherwise quote an unusual name, and a quoted path no longer starts with scripts/.
+      const files = git(repo, "diff", "--name-only", "--no-renames", "-z", `${tip}...${sha}`).split("\0").filter(Boolean);
       return { ref, sha, core: files.some(file => CORE.test(file)) };
     });
 
@@ -164,7 +165,7 @@ function selfTest() {
   // Keep the user's signing, hooks and line-ending settings out of the throwaway repositories.
   const config = join(root, "gitconfig");
   writeFileSync(config, "[user]\n\tname = Queue Test\n\temail = queue@example.invalid\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n\thooksPath = no-hooks\n[init]\n\tdefaultBranch = main\n");
-  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) delete process.env[name];
+  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS"]) delete process.env[name];
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1" });
 
   let checks = 0, failures = 0, repos = 0;
@@ -184,7 +185,10 @@ for (const f of readdirSync(".")) if (f.endsWith(".txt") && readFileSync(f, "utf
     git(base, "init", "--quiet", "--bare", "-b", "main", bare);
     git(base, "init", "--quiet", "-b", "main", repo);
     const commit = (files, message) => {
-      for (const [name, text] of Object.entries(files)) writeFileSync(join(repo, name), text);
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(repo, name)), { recursive: true });
+        writeFileSync(join(repo, name), text);
+      }
       git(repo, "add", "-A");
       git(repo, "commit", "--quiet", "-m", message);
     };
@@ -229,6 +233,11 @@ for (const f of readdirSync(".")) if (f.endsWith(".txt") && readFileSync(f, "utf
       const f = fixture(), start = f.main();
       const out = f.queue([f.branch("a", { "a.txt": "a\n" }), f.branch("core", { "index.html": "core\n" }), f.branch("b", { "b.txt": "b\n" })]);
       check(out.code === 0 && JSON.stringify(out.batches) === '[["a"],["core"],["b"]]' && f.added(start) === 3, "a core change is batched alone");
+    }
+    {
+      const f = fixture();
+      const out = f.queue([f.branch("a", { "a.txt": "a\n" }), f.branch("accent", { "scripts/é.mjs": "core\n" })], { dryRun: true });
+      check(JSON.stringify(out.batches) === '[["a"],["accent"]]', "a core file whose name git would quote is still batched alone");
     }
     {
       const f = fixture(), start = f.main();
