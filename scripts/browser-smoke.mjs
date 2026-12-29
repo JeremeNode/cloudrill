@@ -94,9 +94,9 @@ async function smoke(browser, origin, { name, width, height, touch }) {
     await (touch ? $(selector).tap() : $(selector).click());
   };
   const tab = id => press(`nav.${touch ? "tabbar" : "tabs"} [data-tab="${id}"]`);
-  const until = async (expected, condition, arg) => {
+  const until = async (expected, condition, arg, timeout = 5000) => {
     try {
-      await page.waitForFunction(condition, arg, { timeout: 5000 });
+      await page.waitForFunction(condition, arg, { timeout });
     } catch (error) {
       throw new Error(`expected ${expected} (${error.message.split("\n")[0]})`);
     }
@@ -126,9 +126,10 @@ async function smoke(browser, origin, { name, width, height, touch }) {
     reached.add(label);
   }
 
-  // The opening animation covers the page; intro.js hides its canvas when it finishes.
+  // The opening animation covers the page; intro.js hides its canvas when it finishes. It slows down
+  // with the frame rate, and intro.js only forces it to end after 9 seconds.
   async function opened() {
-    await until("the app to boot", () => window.APP?.CARDS.length > 0 && document.getElementById("intro").hidden);
+    await until("the app to boot", () => window.APP?.CARDS.length > 0 && document.getElementById("intro").hidden, undefined, 20_000);
     await shows("#today");
   }
 
