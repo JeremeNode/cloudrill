@@ -20,11 +20,6 @@ const SUITES = {
 };
 const REPORT_RSS = "data:text/javascript,process.on('exit',()=>process.stderr.write('\\n@maxrss '+process.resourceUsage().maxRSS+'\\n'))";
 
-if (process.argv[2] === "--worker") {
-  loadApp(process.argv[3]);
-  console.log(JSON.stringify({ ms: performance.now(), mb: process.resourceUsage().maxRSS / 1024 }));
-  process.exit(0);
-}
 
 function exec(command, args) {
   const run = spawnSync(command, args, { encoding: "utf8", timeout: 180_000, maxBuffer: 1 << 26 });
@@ -118,24 +113,33 @@ function baseCommit() {
   return fork === resolveRef("HEAD") ? resolveRef("HEAD^1") : fork;
 }
 
-const work = mkdtempSync(join(tmpdir(), "cloudrill-bench-"));
-try {
-  if (process.argv.includes("--self-test")) {
-    process.exitCode = selfTest(work) ? 1 : 0;
-  } else {
-    const base = baseCommit();
-    const tree = join(work, "base");
-    git("-c", "core.autocrlf=false", "clone", "--quiet", "--shared", "--no-checkout", ROOT, tree);
-    git("-C", tree, "-c", "core.autocrlf=false", "checkout", "--quiet", "--detach", base);
-    console.log(`A = ${base}\nB = working tree at ${git("-C", ROOT, "rev-parse", "HEAD")}\n`);
-    const { rows, regressions } = compare(tree, ROOT, Object.keys(SUITES));
-    console.log(rows.join("\n"));
-    console.log(`\n${rows.length} metrics, ${regressions.length} regressions${regressions.length ? `: ${regressions.join(", ")}` : ""} (${Math.round(performance.now() / 1000)} s)`);
-    process.exitCode = rows.length && !regressions.length ? 0 : 1;
+function gate() {
+  const work = mkdtempSync(join(tmpdir(), "cloudrill-bench-"));
+  try {
+    if (process.argv.includes("--self-test")) {
+      process.exitCode = selfTest(work) ? 1 : 0;
+    } else {
+      const base = baseCommit();
+      const tree = join(work, "base");
+      git("-c", "core.autocrlf=false", "clone", "--quiet", "--shared", "--no-checkout", ROOT, tree);
+      git("-C", tree, "-c", "core.autocrlf=false", "checkout", "--quiet", "--detach", base);
+      console.log(`A = ${base}\nB = working tree at ${git("-C", ROOT, "rev-parse", "HEAD")}\n`);
+      const { rows, regressions } = compare(tree, ROOT, Object.keys(SUITES));
+      console.log(rows.join("\n"));
+      console.log(`\n${rows.length} metrics, ${regressions.length} regressions${regressions.length ? `: ${regressions.join(", ")}` : ""} (${Math.round(performance.now() / 1000)} s)`);
+      process.exitCode = rows.length && !regressions.length ? 0 : 1;
+    }
+  } catch (error) {
+    console.error(`bench-abba failed: ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   }
-} catch (error) {
-  console.error(`bench-abba failed: ${error.message}`);
-  process.exitCode = 1;
-} finally {
-  rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+}
+
+if (process.argv[2] === "--worker") {
+  loadApp(process.argv[3]);
+  console.log(JSON.stringify({ ms: performance.now(), mb: process.resourceUsage().maxRSS / 1024 }));
+} else {
+  gate();
 }
