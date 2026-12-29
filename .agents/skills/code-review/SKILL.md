@@ -9,7 +9,7 @@ description: The bar for independently reviewing a cloudrill change. Read when r
   context. Self-review doesn't count.
 - **Review an exact commit SHA** and name it in the verdict. Run checks on that SHA.
   A new push makes the verdict stale.
-- **Block only on** a real bug, a broken invariant (see `design-principles.md`), or a
+- **Block only on** a real bug, a broken invariant (see the `design-principles` skill), or a
   problem you reproduced live. Each blocker says how to see it.
 - **No style nitpicks.** Preferences and possible refactors don't block, and are usually
   not worth writing down.
