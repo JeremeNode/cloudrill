@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Zero-dependency checks for the static app. Run: node scripts/verify.mjs
-import { readFileSync, readdirSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { crc32, inflateRawSync } from "node:zlib";
+import { answer, loadApp, scriptTags } from "./lib/app.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = p => readFileSync(join(ROOT, p), "utf8");
@@ -59,10 +60,7 @@ const unique = (values, label) => {
 const repoFiles = walk();
 const sources = new Map(repoFiles.filter(f => f.endsWith(".js")).map(f => [f, read(f)]));
 const html = repoFiles.includes("index.html") ? read("index.html") : "";
-const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(([, attrs, body]) => ({
-  src: attrs.match(/\bsrc="([^"]*)"/)?.[1],
-  body,
-}));
+const scripts = scriptTags(html);
 
 section("syntax", () => {
   for (const [file, source] of sources) {
@@ -101,90 +99,16 @@ section("assets", () => {
       `${file}: network call found; progress and data must stay in the browser`);
 });
 
-// A DOM that accepts anything and does nothing, so the real app scripts can load in Node.
-function inert(initial = {}) {
-  const props = new Map(Object.entries(initial));
-  return new Proxy(function () {}, {
-    get(_, key) {
-      if (props.has(key)) return props.get(key);
-      if (key === Symbol.toPrimitive) return hint => (hint === "number" ? 0 : "");
-      if (key === Symbol.iterator) return function* () {};
-      if (key === "then") return undefined;
-      if (key === "length") return 0;
-      const child = inert();
-      props.set(key, child);
-      return child;
-    },
-    set(_, key, value) {
-      props.set(key, value);
-      return true;
-    },
-    apply: () => inert(),
-    construct: () => inert(),
-  });
-}
-
-function loadApp(saved = {}) {
-  const storage = new Map(Object.entries(saved).map(([k, v]) => [k, JSON.stringify(v)]));
-  const elements = new Map();
-  const byId = id => elements.get(id) ?? elements.set(id, inert()).get(id);
-  const nothing = () => 0;
-  // intro.js reads the logo's path data out of the page while it loads.
-  const paths = [...(html.match(/<h1 class="logo">[\s\S]*?<\/h1>/)?.[0] ?? "").matchAll(/\sd="([^"]+)"/g)]
-    .map(([, d]) => inert({ getAttribute: () => d }));
-  const logo = inert({ querySelectorAll: () => paths });
-  const context = vm.createContext({
-    console,
-    document: inert({
-      getElementById: byId,
-      querySelector: selector => (selector === ".logo svg" ? logo : inert()),
-      querySelectorAll: () => [],
-      hidden: false,
-    }),
-    localStorage: {
-      getItem: k => storage.get(k) ?? null,
-      setItem: (k, v) => void storage.set(k, String(v)),
-      removeItem: k => void storage.delete(k),
-    },
-    navigator: inert({ userAgent: "node" }),
-    location: inert({ origin: "http://localhost" }),
-    performance: { now: () => 0 },
-    matchMedia: () => ({ matches: true, addEventListener: nothing }),
-    addEventListener: nothing,
-    removeEventListener: nothing,
-    postMessage: nothing,
-    scrollTo: nothing,
-    setTimeout: nothing,
-    setInterval: nothing,
-    clearTimeout: nothing,
-    clearInterval: nothing,
-    requestAnimationFrame: nothing,
-    cancelAnimationFrame: nothing,
-    ResizeObserver: inert(),
-    IntersectionObserver: inert(),
-    AudioContext: inert(),
-    Path2D: inert(),
-    CSS: inert(),
-    innerWidth: 1280,
-    innerHeight: 800,
-    scrollY: 0,
-    devicePixelRatio: 1,
-  });
-  context.window = vm.runInContext("globalThis", context);
-  // Seeded, so shuffled question options are the same on every run.
-  // The lexical Math keeps cloud.js's dot layout off the slow contextified-global lookup.
-  vm.runInContext("const Math=globalThis.Math;{let s=1;Math.random=()=>(s=(s*48271)%2147483647)/2147483647}", context);
-  for (const { src, body } of scripts) {
-    const file = src ?? "index.html";
-    vm.runInContext(src ? sources.get(src) : body, context, { filename: file, timeout: 5000 });
-  }
-  return { context, run: code => vm.runInContext(code, context) };
-}
+// A fixed clock and time zone, so nothing here depends on when or where it runs.
+process.env.TZ = "UTC";
+const NOW = Date.UTC(2026, 0, 15, 12);
+const DAY = 864e5;
+const boot = (saved, light = true) => loadApp(ROOT, { saved, now: NOW, light });
 
 let app;
 section("boot", () => {
   ok(scripts.length > 0, "index.html has no scripts");
-  app = loadApp();
+  app = boot({}, false);
   ok(app.run("typeof APP === 'object' && APP.CARDS.length > 0"), "APP has no cards after start()");
 });
 
@@ -358,7 +282,7 @@ section("logic", () => {
 
   // Saved progress is keyed by these localStorage names and card ids; changing either wipes real users.
   const today = A.day(), [first, second] = A.CARDS;
-  const returning = loadApp({
+  const returning = boot({
     "cloud-terms-drill": { c: { [first.id]: [2, today, 0, 1], [second.id]: [2, today + 3, 0, 1] }, d: { [today]: [2, 2, 0] }, n: 15 },
     "cloud-terms-drill-games": { z: 0, call: { "bad-deploy": [3, 1, 1, 6] } },
   }).run("APP");
@@ -367,7 +291,7 @@ section("logic", () => {
   ok(returning.streak() === 1, "saved streak was not restored");
   ok(returning.games.call.next().id !== "bad-deploy", "saved game results were not restored");
 
-  const swamped = loadApp({
+  const swamped = boot({
     "cloud-terms-drill": { c: Object.fromEntries(A.CARDS.slice(0, 60).map(c => [c.id, [1, today, 0, 1]])), d: {}, n: 15 },
   }).run("APP").plan();
   ok(swamped.paused && swamped.fresh.length === 0, "60 waiting reviews should pause new terms");
@@ -375,7 +299,7 @@ section("logic", () => {
 
 section("coach", () => {
   // Walk the whole guided path and the rank ladder on a clean profile.
-  const { run } = loadApp();
+  const { run } = boot();
   const A = run("APP");
   const seen = new Set();
   for (let i = 0; i < 100; i++) {
@@ -399,6 +323,130 @@ section("coach", () => {
   A.beat("drive", "run", 1000);
   for (const lab of ["page", "box", "code", "fail"]) A.mark("lab", lab, true);
   ok(A.rank() === 4, `finishing everything only reaches rank ${A.rank()} of 4; a target is unreachable`);
+});
+
+section("scheduling", () => {
+  // The expected schedule is written out here, not read from the app, so a changed interval fails.
+  const GAP = [0, 1, 3, 7, 14, 30, 90, 180];
+  const KEY = "cloud-terms-drill";
+  const card = app.run("APP.CARDS[0].id");
+  const today = app.run("APP.day()");
+  // One learner, given a new history for each case: a whole boot per case doubles the memory used.
+  const learner = boot({ [KEY]: { c: {}, d: {}, n: 0 } });
+  const start = (cards, n = 0) => {
+    learner.run(`Object.assign(window.__drill.S,${JSON.stringify({ c: cards, d: {}, n })});APP.drill()`);
+    return learner;
+  };
+  const saved = () => JSON.parse(learner.entries()[KEY]);
+  const record = () => (saved().c[card] ?? []).slice(0, 3);
+  const same = (actual, expected, what) =>
+    ok(JSON.stringify(actual) === JSON.stringify(expected), `${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+
+  for (let step = 1; step <= 7; step++) {
+    answer(start({ [card]: [step, today, 0, 1] }), true);
+    const [next, due, missed] = record();
+    const to = Math.min(step + 1, 7), gap = GAP[to], fuzz = gap < 7 ? 0 : Math.round(gap * 0.1);
+    ok(next === to && missed === 0, `right answer at step ${step} should reach step ${to}, got step ${next}`);
+    ok(Math.abs(due - today - gap) <= fuzz, `step ${to} should come back in ${gap} days, got ${due - today}`);
+  }
+
+  start({ [card]: [4, today, 2, 1] });
+  answer(learner, false);
+  same(record(), [1, today + 1, 3], "a wrong answer drops to step 1, due tomorrow, one more miss");
+  answer(learner, true);
+  same(record(), [1, today + 1, 3], "getting it right again the same day does not move it up");
+  same(saved().d[today], [2, 1, 0], "the day counts both answers");
+
+  start({ [card]: [4, today, 2, 1] });
+  answer(learner, false);
+  learner.fire("undo", "click");
+  same(record(), [4, today, 2], "undo restores the card");
+
+  start({}, 1);
+  const first = learner.run("window.__drill.cur.c.id");
+  answer(learner, true);
+  ok(!saved().c[first], "a new term must be answered twice before it is scheduled");
+  ok(learner.run("window.__drill.cur.c.id") === first, "a new term comes back in the same session");
+  answer(learner, true);
+  same((saved().c[first] ?? []).slice(0, 3), [1, today + 1, 0], "a new term is due tomorrow");
+  same(saved().d[today], [2, 2, 1], "the day counts one new term met");
+
+  const streak = boot({ [KEY]: { c: {}, d: { [today - 2]: [1, 1, 0], [today - 1]: [1, 1, 0], [today]: [1, 1, 0] }, n: 15 } });
+  ok(streak.run("APP.streak()") === 3, "three days in a row is a streak of 3");
+
+  // Ten hours later it is a new day, but not before 4 a.m.
+  const clocked = boot();
+  clocked.clock.set(NOW + 15 * 3600e3);
+  const early = clocked.run("APP.day()");
+  clocked.clock.set(NOW + DAY);
+  ok(clocked.run("APP.day()") === early + 1, "a study day should start at 4 a.m.");
+});
+
+section("outage clock", () => {
+  const game = boot();
+  const { games } = game.run("APP");
+  const click = dataset => games.call.click({ dataset });
+  const shown = () => game.byId("cMin").textContent;
+  for (const c of games.call.CALLS) {
+    const wrong = [...c.fixes.keys()].filter(i => !c.fixes[i].ok);
+    const clean = [...c.fixes.keys()].filter(i => c.fixes[i].ok && !c.fixes[i].risky && !c.fixes[i].slow);
+    const quickest = clean.reduce((a, b) => (c.fixes[b].min < c.fixes[a].min ? b : a));
+    const play = (looks, fixes) => {
+      games.call.open(c.id);
+      let minutes = 0;
+      for (const i of looks) {
+        click({ look: String(i) });
+        minutes += c.looks[i].min;
+        ok(games.call.snap().min === minutes && shown() === minutes.toLocaleString("en-US"),
+          `${c.id}: clue ${i} should put the clock at ${minutes}, got ${games.call.snap().min} showing ${shown()}`);
+      }
+      for (const i of fixes) {
+        click({ fix: String(i) });
+        minutes += c.fixes[i].min;
+        ok(games.call.snap().min === minutes, `${c.id}: fix ${i} should put the clock at ${minutes}, got ${games.call.snap().min}`);
+        ok(Boolean(games.call.snap().done) === Boolean(c.fixes[i].ok), `${c.id}: fix ${i} ended the outage wrongly`);
+      }
+      return minutes;
+    };
+    const result = () => game.run("APP").got("call", c.id);
+
+    const long = play([...c.looks.keys()], [...wrong, clean[0]]);
+    const stars = long <= c.par ? 3 : long <= c.par * 2 ? 2 : 1;
+    ok(result()?.[0] === stars && result()[3] === long, `${c.id}: ${long} min should score ${stars}, saved ${result()}`);
+    const senior = play([...c.looks.keys()].filter(i => c.looks[i].key), [quickest]);
+    ok(result()?.[0] === 3 && result()[3] === senior, `${c.id}: the senior path should score 3, saved ${result()}`);
+  }
+
+});
+
+section("spot scoring", () => {
+  const game = boot();
+  const { games } = game.run("APP");
+  for (const s of games.spot.S.slice(0, 2)) {
+    const fine = s.lines.findIndex((_, i) => !s.bad.includes(i));
+    const slow = s === games.spot.S[1];
+    games.spot.open(s.id);
+    if (slow) games.spot.click({ dataset: { line: String(fine) } });
+    games.spot.click({ dataset: { line: String(s.bad[0]) } });
+    ok(game.run("APP").got("spot", s.id)?.[0] === (slow ? 2 : 3), `${s.id}: wrong stars for a solved drill`);
+  }
+});
+
+section("skills", () => {
+  const names = repoFiles.map(f => f.match(/^\.agents\/skills\/([^/]+)\/SKILL\.md$/)?.[1]).filter(Boolean);
+  ok(names.length > 0, "no skills found");
+  for (const name of names) {
+    const [, front = ""] = read(`.agents/skills/${name}/SKILL.md`).match(/^---\r?\n([\s\S]*?)\r?\n---/) ?? [];
+    ok(front.match(/^name:\s*(.+?)\s*$/m)?.[1] === name, `${name}: frontmatter name must match its folder`);
+    ok(/^description:\s*\S/m.test(front), `${name}: frontmatter needs a description`);
+    const link = join(ROOT, ".claude/skills", name);
+    // Git writes a symlink as a plain file holding the target where symlinks are unavailable.
+    const stat = lstatSync(link, { throwIfNoEntry: false });
+    const target = stat?.isSymbolicLink() ? readlinkSync(link) : stat?.isFile() ? readFileSync(link, "utf8") : "";
+    ok(target.split("\\").join("/").trim() === `../../.agents/skills/${name}`, `.claude/skills/${name} must link to the skill`);
+  }
+  for (const file of repoFiles.filter(f => f.startsWith(".claude/skills/")))
+    ok(names.includes(file.split("/")[2]), `${file}: link to a skill that does not exist`);
 });
 
 section("stated counts", () => {

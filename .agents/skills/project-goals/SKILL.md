@@ -21,11 +21,12 @@ When two of these conflict, the higher one wins.
 
 ## What counts as verified
 
-- `node scripts/verify.mjs` passes on the exact commit being shipped. This proves the
-  app loads and its data holds together. It uses a fake DOM, so it says nothing about
-  layout, interaction or whether a sentence is true.
-- Behavior or UI changes: also served locally and used in a real browser, the changed
-  path at phone and desktop widths, with a clean console.
+- CI's `gate` job is green on the exact commit being shipped.
+- `node scripts/verify.mjs` proves the app loads and its data and scheduling rules hold.
+  It uses a fake DOM, so it says nothing about layout or whether a sentence is true.
+- `scripts/browser-smoke.mjs` clicks through the main flows in real Chromium. Behavior or
+  UI changes outside those flows: also serve locally and use the changed path at phone
+  and desktop widths, with a clean console.
 - Content changes: checked against a primary source, such as vendor docs or the
   company's own incident report.
 
