@@ -8,13 +8,50 @@ on:
 permissions:
   contents: read
 
+env:
+  # The PR's head commit, not GitHub's synthetic merge commit.
+  EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Confirm the exact commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          echo "Verifying $EXPECTED_SHA"
+      - run: node scripts/verify.mjs
+      - run: node scripts/fault-inject.mjs
+      - run: node scripts/sim-determinism.mjs
+      - run: node scripts/merge-queue.mjs --self-test
+      - run: node scripts/eval-skill.mjs --self-test
+      - run: node scripts/bench-abba.mjs --self-test
+      - run: node scripts/bench-abba.mjs
+        env:
+          BENCH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      # The PR's head commit, not GitHub's synthetic merge commit.
-      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,5 +64,26 @@ jobs:
       - name: Confirm the exact commit
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          echo "Verifying $EXPECTED_SHA"
-      - run: node scripts/verify.mjs
+          echo "Testing $EXPECTED_SHA"
+      - name: Install Playwright outside the repo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-package-lock --ignore-scripts playwright@1.66.1
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Click through the app in Chromium
+        run: PLAYWRIGHT_DIR="$RUNNER_TEMP/playwright" node scripts/browser-smoke.mjs
+
+  # The one check to require: green only if every job above ran and passed.
+  gate:
+    if: ${{ always() }}
+    needs: [verify, browser-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          BROWSER_SMOKE: ${{ needs.browser-smoke.result }}
+        run: |
+          echo "verify: $VERIFY, browser-smoke: $BROWSER_SMOKE, commit: $EXPECTED_SHA"
+          test "$VERIFY" = success
+          test "$BROWSER_SMOKE" = success
